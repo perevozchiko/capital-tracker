@@ -12,12 +12,36 @@
 
 /* Begin PBXFileReference section */
 		CA0000000000000000000020 /* CapitalTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CapitalTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CA0000000000000000000120 /* CapitalTrackerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CapitalTrackerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		CA0000000000000000000123 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CA0000000000000000000070 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CA0000000000000000000060;
+			remoteInfo = CapitalTracker;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		CA0000000000000000000124 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CA0000000000000000000060 /* CapitalTracker */;
+			targetProxy = CA0000000000000000000123 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CA0000000000000000000030 /* CapitalTracker */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = CapitalTracker;
+			sourceTree = "<group>";
+		};
+		CA0000000000000000000130 /* CapitalTrackerUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CapitalTrackerUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -31,6 +55,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CA0000000000000000000140 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -38,6 +69,7 @@
 			isa = PBXGroup;
 			children = (
 				CA0000000000000000000030 /* CapitalTracker */,
+				CA0000000000000000000130 /* CapitalTrackerUITests */,
 				CA0000000000000000000051 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,6 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				CA0000000000000000000020 /* CapitalTracker.app */,
+				CA0000000000000000000120 /* CapitalTrackerUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,6 +109,27 @@
 			productReference = CA0000000000000000000020 /* CapitalTracker.app */;
 			productType = "com.apple.product-type.application";
 		};
+		CA0000000000000000000160 /* CapitalTrackerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA0000000000000000000180 /* Build configuration list for PBXNativeTarget "CapitalTrackerUITests" */;
+			buildPhases = (
+				CA0000000000000000000161 /* Sources */,
+				CA0000000000000000000140 /* Frameworks */,
+				CA0000000000000000000162 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CA0000000000000000000124 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CA0000000000000000000130 /* CapitalTrackerUITests */,
+			);
+			name = CapitalTrackerUITests;
+			productName = CapitalTrackerUITests;
+			productReference = CA0000000000000000000120 /* CapitalTrackerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -85,6 +139,11 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2600;
 				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					CA0000000000000000000160 = {
+						TestTargetID = CA0000000000000000000060;
+					};
+				};
 			};
 			buildConfigurationList = CA0000000000000000000090 /* Build configuration list for PBXProject "CapitalTracker" */;
 			developmentRegion = en;
@@ -104,6 +163,7 @@
 			projectRoot = "";
 			targets = (
 				CA0000000000000000000060 /* CapitalTracker */,
+				CA0000000000000000000160 /* CapitalTrackerUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -116,10 +176,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CA0000000000000000000162 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		CA0000000000000000000061 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA0000000000000000000161 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -233,6 +307,38 @@
 			};
 			name = Release;
 		};
+		CA0000000000000000000181 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = net.anasko.capitaltracker.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = CapitalTracker;
+			};
+			name = Debug;
+		};
+		CA0000000000000000000182 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = net.anasko.capitaltracker.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = CapitalTracker;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -250,6 +356,15 @@
 			buildConfigurations = (
 				CA0000000000000000000091 /* Debug */,
 				CA0000000000000000000092 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CA0000000000000000000180 /* Build configuration list for PBXNativeTarget "CapitalTrackerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA0000000000000000000181 /* Debug */,
+				CA0000000000000000000182 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

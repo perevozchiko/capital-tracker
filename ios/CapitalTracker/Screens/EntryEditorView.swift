@@ -164,11 +164,13 @@ struct EntryEditorView: View {
           .onSubmit { focus = .amount }
           .onChange(of: name) { _, value in if value.count > 100 { name = String(value.prefix(100)) } }
           .ledgerField()
+          .accessibilityIdentifier("entry.name")
       }
       HStack(alignment: .bottom, spacing: 12) {
         LabeledField(label: texts.amount) {
           AmountInput(prompt: "", text: $amount, invalid: formError != nil)
             .focused($focus, equals: .amount)
+            .accessibilityIdentifier("entry.amount")
         }
         LabeledField(label: "Currency") {
           Picker("Currency", selection: $currency) {

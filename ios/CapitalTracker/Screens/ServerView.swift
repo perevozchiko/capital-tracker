@@ -19,6 +19,7 @@ struct ServerView: View {
         Rule(weight: 2)
         LabeledField(label: "Server address") {
           TextField("https://fin.example.net", text: $address)
+            .accessibilityIdentifier("server.address")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .keyboardType(.URL)
