@@ -10,6 +10,8 @@ final class MockProtocol: URLProtocol, @unchecked Sendable {
     var status: Int
     var headers: [String: String] = [:]
     var body: String = ""
+    /// Simulates a request that never reaches the server.
+    var offline = false
   }
 
   static let handler = Mutex<(@Sendable (URLRequest) -> Reply)?>(nil)
@@ -34,6 +36,10 @@ final class MockProtocol: URLProtocol, @unchecked Sendable {
     }
     MockProtocol.requests.withLock { $0.append(recorded) }
     let reply = MockProtocol.handler.withLock { $0 }?(recorded) ?? Reply(status: 500)
+    if reply.offline {
+      client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+      return
+    }
     let response = HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: "HTTP/1.1", headerFields: reply.headers)!
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
@@ -206,5 +212,31 @@ final class MockProtocol: URLProtocol, @unchecked Sendable {
     #expect(APIClient.normalizedOrigin("http://fin.example.test") == nil)
     #expect(APIClient.normalizedOrigin("https://fin.example.test/app") == nil)
     #expect(APIClient.normalizedOrigin("") == nil)
+  }
+
+  @Test func offlineReadsFallBackToTheCacheAndWritesDoNot() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "ct-cache-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let online = Mutex(true)
+    let api = client(cache: ResponseCache(directory: directory)) { request in
+      online.withLock { $0 } ? .init(status: 200, body: "[]") : .init(status: 0, offline: true)
+    }
+    let seen = Mutex<[Date?]>([])
+    await api.setConnectivityHandler { date in seen.withLock { $0.append(date) } }
+
+    let _: [MonthRecord] = try await api.months()
+    online.withLock { $0 = false }
+    let cached: [MonthRecord] = try await api.months()
+    #expect(cached.isEmpty)
+    #expect(seen.withLock { $0.count } == 2)
+    #expect(seen.withLock { $0.first! } == nil)
+    #expect(seen.withLock { $0.last! } != nil)
+
+    await #expect(throws: APIError.self) { try await api.createGroup(name: "x") }
+    // Nothing cached for this path: the transport error comes through.
+    await #expect(throws: APIError.self) { _ = try await api.accounts() }
+
+    await api.clearCache()
+    await #expect(throws: APIError.self) { let _: [MonthRecord] = try await api.months() }
   }
 }

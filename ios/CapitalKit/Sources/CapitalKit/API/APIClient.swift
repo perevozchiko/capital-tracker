@@ -15,6 +15,9 @@ public actor APIClient {
   private let cache: ResponseCache?
   /// A backup id: reads come from that backup and every change is refused.
   public private(set) var snapshotID: String?
+  /// Told when a GET is answered from the cache because the server is out of
+  /// reach (with the cached time), and with `nil` once it answers again.
+  private var onConnectivity: (@Sendable (Date?) -> Void)?
 
   public static let csrfHeader = "X-Capital-Tracker"
   public static let snapshotHeader = "X-Capital-Tracker-Snapshot"
@@ -56,6 +59,11 @@ public actor APIClient {
   static func isLoopback(_ host: String) -> Bool { ["127.0.0.1", "localhost", "::1"].contains(host.lowercased()) }
 
   public func setSnapshot(_ id: String?) { snapshotID = id }
+
+  public func setConnectivityHandler(_ handler: (@Sendable (Date?) -> Void)?) { onConnectivity = handler }
+
+  /// Forgets every cached answer (sign-out, another server).
+  public func clearCache() async { await cache?.removeAll() }
 
   // MARK: Requests
 
@@ -162,8 +170,16 @@ public actor APIClient {
     let data: Data
     let response: URLResponse
     do { (data, response) = try await session.data(for: request) } catch {
+      // Offline: reads fall back to the last answer; changes never do.
+      if method == .get, !(error is CancellationError), (error as? URLError)?.code != .cancelled, let cache,
+        let entry = await cache.load(key: cacheKey(path, query))
+      {
+        onConnectivity?(entry.received)
+        return entry.data
+      }
       throw .transport((error as? URLError)?.localizedDescription ?? String(describing: error))
     }
+    onConnectivity?(nil)
     guard let http = response as? HTTPURLResponse else { throw .invalidResponse(status: 0) }
     cookies.update(from: http, url: request.url!)
     guard (200..<300).contains(http.statusCode) else {
