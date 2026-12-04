@@ -53,4 +53,15 @@ extension APIClient {
   }
 
   public func capitalHistory() async throws(APIError) -> CapitalHistory { try await get("/api/capital/history") }
+
+  /// Saved income months, oldest first.
+  public func incomes() async throws(APIError) -> [FlowMonth] { try await get("/api/incomes") }
+
+  /// Saved major-expense months, oldest first.
+  public func expenses() async throws(APIError) -> [FlowMonth] { try await get("/api/expenses") }
+
+  /// Months with their own saved recurring-expense list, oldest first.
+  public func recurringExpenseTotals() async throws(APIError) -> [FlowMonth] {
+    try await get("/api/recurring-expenses")
+  }
 }
