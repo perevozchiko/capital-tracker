@@ -2,7 +2,9 @@
 
 [← Back to Capital Tracker](../README.md) · [Architecture](ARCHITECTURE.md)
 
-The API is designed for the locally running application (loopback HTTP), not for remote clients. It uses JSON. Never expose its port on a public network.
+The API serves the bundled web app and the native iOS client ([IOS_SPEC.md](IOS_SPEC.md)). It uses JSON. The Go process always listens on loopback only; remote access goes through a reverse proxy with authentication enabled (see [HOSTING.md](HOSTING.md)). Never expose its port on a public network.
+
+Native clients authenticate with the same session cookie as the browser (there are no bearer tokens). They must send `X-Capital-Tracker: 1` on every non-GET request, including login and logout, store the `Set-Cookie` value the server refreshes on each authenticated response, and send only the JSON fields documented here: unknown fields are rejected with `400 invalid_json`.
 
 ## Endpoint reference
 
@@ -26,7 +28,7 @@ All endpoints use JSON (`Content-Type: application/json` on writes) and errors h
 | `GET`, `PUT`, `DELETE` | `/api/months/{YYYY-MM}` | Read / replace / delete a month (DELETE requires `{"confirm":true}`) |
 | `GET` | `/api/dashboard?month=YYYY-MM&columns=12` | Summary, previous month and 1–120 monthly columns |
 | `GET` | `/api/capital/history` | Chronological complete/incomplete points |
-| `GET`, `PATCH` | `/api/settings` | Read / update appearance (legacy language field retained) |
+| `GET`, `PATCH` | `/api/settings` | Read / update appearance. `PATCH` requires both `language` (`en`/`ru`, legacy) and `theme` (`system`/`light`/`dark`) |
 | `GET` | `/api/meta` | App identity, version, and build commit; `label` only when `CAPITAL_TRACKER_INSTANCE_LABEL` is set |
 | `GET` | `/api/exchange-rates?month=YYYY-MM` | Fetch the latest available EUR rates on demand; optional month identifies the editor and does not select a historical date; does not save them |
 | `GET` | `/api/currencies` | Supported ISO 4217 currency codes from Go |
@@ -50,7 +52,7 @@ Example full monthly replacement:
 }
 ```
 
-`PUT /api/months/{month}` creates the month when needed, and removes old balance/rate entries omitted from this request. `POST /api/months` creates a deliberately empty month and rejects duplicates. `DELETE /api/months/{month}` requires JSON `{"confirm":true}` with the CSRF header and permanently removes the month plus its balances and rates via one SQLite transaction; other months remain unchanged. Never call `PUT` with an empty payload unintentionally, as that means clear the month. Requests are limited to 1 MiB.
+`PUT /api/months/{month}` creates the month when needed, and replaces all of the month's balances with the ones in this request (omitted balances are deleted). Saved exchange rates are kept when omitted and cannot be changed: sending a different value for a saved rate returns `409` with reason `rate_locked_by_history`. `POST /api/months` creates a deliberately empty month and rejects duplicates. `DELETE /api/months/{month}` requires JSON `{"confirm":true}` with the CSRF header and permanently removes the month plus its balances and rates via one SQLite transaction; other months remain unchanged. Never call `PUT` with an empty payload unintentionally, as that clears the month's balances. Requests are limited to 1 MiB.
 
 For `GET /api/groups`, optional `view=monthly` keeps accounts active in the selected month in their assigned groups, including accounts archived later, instead of placing them in Archive. The default view retains the Accounts screen grouping.
 
