@@ -8,6 +8,16 @@ Amounts start hidden whenever you open or reload the app. Use the eye button to 
 
 On phones, tap the menu button or swipe right from the leftmost 48 pixels of the screen to open navigation. The panel follows your finger, with shading that changes as you drag. Release past halfway or flick to finish opening or closing; a shorter slow drag returns to its starting side. Swipe left over the menu or its shaded backdrop, tap the backdrop, or press Escape to close it. Button taps and release gestures settle smoothly; the system's reduced-motion preference disables settling animations. Selecting a screen also closes the menu. Vertical scrolling, form fields, charts and horizontal tables keep their normal touch behavior.
 
+## iPhone app
+
+The iOS app is a native client for your Capital Tracker server: it has the same screens as the web app (Home, Balances, Income, Expenses, and under More: Accounts, Recurring expenses, FX Rates, Settings) and stores no finance data of its own. Install the `CapitalTracker-ios-…` IPA from the iOS workflow with SideStore, enter your server address (the HTTPS public origin from [Hosting](HOSTING.md), or a local address) and sign in with the same username, password and two-factor code. Sign-in cookies are kept in the iOS Keychain.
+
+- Amounts start hidden, like the web app; the eye button shows them.
+- Without a connection, screens show the last data received, marked **Offline · data from …**; changes are unavailable until the server answers again. Signing out or changing the server clears this cache.
+- **Settings → Require Face ID** locks the app with Face ID or the device passcode and hides its content while it is in the background. This setting is per device.
+- Backups, viewing and restoring copies, JSON import and export, CSV and Excel export, deleting all data and server updates work as in the web app; exported files open in the share sheet.
+- After more than five minutes in the background the current screen reloads, unless it has unsaved changes.
+
 ## Demo mode — a year of example finances
 
 To explore the app with populated screens, start it with **`--demo`**:
@@ -95,7 +105,7 @@ Amounts in JSON are represented as **decimal strings of integer minor units**, n
 
 ## Limitations
 
-- Remote access requires the authenticated HTTPS setup in [Hosting](HOSTING.md). No server-independent offline editing or automatic FX updates.
+- Remote access requires the authenticated HTTPS setup in [Hosting](HOSTING.md). No server-independent offline editing or automatic FX updates; the iPhone app shows the last received data read-only while offline.
 - There is no transaction ledger or cloud sync. JSON exports/imports are manual-only; automatic SQLite backups run every 7 days when the app is running.
 - Concurrent launching on the same data directory is prevented with a lock file; on macOS/Linux, an OS advisory lock releases automatically when the process exits, including after a crash; the lock file may safely remain. Windows uses the native LockFileEx advisory lock, which is also released by the OS after a crash; all platforms can leave the lock file on disk safely.
 - Built-in browser checks such as responsive layout, theme switching and browser launch need visual/manual verification on the target OS.
