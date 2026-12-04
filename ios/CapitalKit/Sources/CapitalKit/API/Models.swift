@@ -159,3 +159,16 @@ public struct CapitalHistory: Codable, Sendable, Equatable {
   }
   public var points: [Point]
 }
+
+/// One saved month of income, major or recurring expenses, as listed by
+/// `GET /api/incomes`, `/api/expenses` and `/api/recurring-expenses`. Only the
+/// fields the dashboard needs; the editors decode their own shapes.
+public struct FlowMonth: Codable, Sendable, Equatable {
+  public var month: YearMonth
+  public var totalEurMinor: String
+
+  public init(month: YearMonth, totalEurMinor: String) {
+    self.month = month
+    self.totalEurMinor = totalEurMinor
+  }
+}

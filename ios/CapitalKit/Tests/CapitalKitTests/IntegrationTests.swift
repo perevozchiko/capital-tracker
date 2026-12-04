@@ -25,6 +25,16 @@ struct IntegrationTests {
     let history = try await api.capitalHistory()
     #expect(history.points.count == months.count)
     _ = try await api.settings()
+
+    let incomes = try await api.incomes()
+    let expenses = try await api.expenses()
+    let recurring = try await api.recurringExpenseTotals()
+    #expect(incomes.map(\.month) == incomes.map(\.month).sorted())
+    let overview = DashboardOverview(
+      month: latest, dashboard: try await api.dashboard(month: latest), groups: groups, accounts: accounts,
+      incomes: incomes, expenses: expenses, recurringExpenses: recurring)
+    #expect(overview.hasAccounts)
+    #expect(overview.sections.count == 4)
   }
 
   @Test func savedMonthTotalsMatchTheClientArithmetic() async throws {
