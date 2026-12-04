@@ -42,7 +42,10 @@ struct MainView: View {
       }
     }
     .safeAreaInset(edge: .top, spacing: 0) {
-      if let snapshot = model.snapshot { BackupBanner(backup: snapshot) }
+      VStack(spacing: 0) {
+        if let snapshot = model.snapshot { BackupBanner(backup: snapshot) }
+        if let since = model.offlineSince { OfflineBanner(since: since) }
+      }
     }
     .confirmationDialog(
       "Discard unsaved changes?",
@@ -129,5 +132,27 @@ struct BackupBanner: View {
     .background(Palette.surface2)
     .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 2) }
     .foregroundStyle(Palette.text)
+  }
+}
+
+/// "Offline · data from {time}" while cached answers are shown.
+struct OfflineBanner: View {
+  var since: Date
+
+  var body: some View {
+    Label {
+      Text(verbatim: String(localized: "Offline") + " · " + String(localized: "data from") + " "
+        + since.formatted(date: .abbreviated, time: .shortened))
+    } icon: {
+      Image(systemName: "wifi.slash")
+    }
+    .font(.footnote.weight(.semibold))
+    .padding(.horizontal, 16)
+    .padding(.vertical, 8)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Palette.surface2)
+    .overlay(alignment: .bottom) { Rectangle().fill(Palette.border).frame(height: 1) }
+    .foregroundStyle(Palette.text)
+    .accessibilityElement(children: .combine)
   }
 }
