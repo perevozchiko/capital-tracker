@@ -139,8 +139,11 @@ struct EntryEditorView: View {
   @ViewBuilder
   private func content(_ draft: EntryDraft) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      addForm(draft)
-      Rule().padding(.vertical, 20)
+      // A backup preview hides the add form, like the web app.
+      if model.readOnlyReason == nil {
+        addForm(draft)
+        Rule().padding(.vertical, 20)
+      }
       editor(draft)
       Rule().padding(.vertical, 20)
       VStack(alignment: .leading, spacing: 10) {

@@ -67,8 +67,25 @@ final class AppModel {
     var isError: Bool
   }
 
+  /// The backup being viewed read-only, or `nil` for current data.
+  private(set) var snapshot: BackupInfo?
+
   /// Why changes are not possible right now (backup preview, offline), or `nil`.
-  var readOnlyReason: String? { nil }
+  var readOnlyReason: String? {
+    if snapshot != nil {
+      return String(localized: "This archive is read only. Return to current data to make changes.")
+    }
+    return nil
+  }
+
+  /// Local only: ask for Face ID (or the passcode) when the app opens.
+  var requireFaceID: Bool {
+    didSet { defaults.set(requireFaceID, forKey: AppModel.faceIDKey) }
+  }
+  /// The app is covered until the user authenticates.
+  var isLocked: Bool
+  /// When the app last went to the background, for refreshing stale screens.
+  private var backgroundSince: Date?
 
   /// Set by screens with a draft; navigation then asks before discarding it.
   var hasUnsavedChanges = false
@@ -83,8 +100,12 @@ final class AppModel {
   private static let themeKey = "appearance.theme"
 
   private static let collapsedKey = "groups.collapsed"
+  private static let faceIDKey = "security.faceID"
 
   init() {
+    let faceID = UserDefaults.standard.bool(forKey: AppModel.faceIDKey)
+    requireFaceID = faceID
+    isLocked = faceID
     theme = Theme(rawValue: UserDefaults.standard.string(forKey: AppModel.themeKey) ?? "") ?? .dark
     collapsedGroups = Set(UserDefaults.standard.stringArray(forKey: AppModel.collapsedKey) ?? [])
   }
@@ -203,6 +224,7 @@ final class AppModel {
 
   private func resetSession() {
     settings = nil
+    snapshot = nil
     sessionExpired = false
     hasUnsavedChanges = false
     pendingNavigation = nil
@@ -300,6 +322,68 @@ final class AppModel {
       self.tab = .more
       self.morePath = [destination]
     }
+  }
+}
+
+extension AppModel {
+  // MARK: Backup preview
+
+  /// Shows a backup read-only: every GET reads that copy until returning.
+  func view(_ backup: BackupInfo) {
+    navigate {
+      Task {
+        await self.api?.setSnapshot(backup.id)
+        self.snapshot = backup
+        self.month = .current()
+        self.tab = .home
+        self.morePath = []
+        self.reloadToken += 1
+      }
+    }
+  }
+
+  func returnToCurrentData() {
+    Task {
+      await api?.setSnapshot(nil)
+      snapshot = nil
+      reloadToken += 1
+    }
+  }
+
+  /// After import, restore or deleting all data: settings, groups and the
+  /// month start over and every screen reloads.
+  func dataReplaced() async {
+    hasUnsavedChanges = false
+    collapsedGroups = []
+    defaults.removeObject(forKey: AppModel.collapsedKey)
+    if let settings = try? await call({ api throws(APIError) in try await api.settings() }) {
+      self.settings = settings
+      if let theme = Theme(rawValue: settings.theme) { apply(theme) }
+    }
+    month = .current()
+    reloadToken += 1
+  }
+
+  /// Fresh `/api/meta`, e.g. after a server update.
+  func reloadMeta() async -> Meta? {
+    guard let meta = try? await call({ api throws(APIError) in try await api.meta() }) else { return nil }
+    self.meta = meta
+    return meta
+  }
+
+  // MARK: Lifecycle
+
+  func enteredBackground() {
+    backgroundSince = Date()
+    if requireFaceID { isLocked = true }
+  }
+
+  /// Back after more than five minutes: reload, unless a draft is open.
+  func becameActive() {
+    defer { backgroundSince = nil }
+    guard let since = backgroundSince, Date().timeIntervalSince(since) > 300, phase == .ready, !hasUnsavedChanges
+    else { return }
+    reloadToken += 1
   }
 }
 
