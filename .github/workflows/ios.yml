@@ -1,0 +1,104 @@
+name: iOS
+
+# The native client (ios/) is checked separately from the web app, so its
+# runs never block or slow down the PWA and Go checks in ci.yml.
+on:
+  push:
+    branches: [master, dev]
+    paths:
+      - 'ios/**'
+      - 'internal/httpapi/**'
+      - 'internal/storage/**'
+      - 'internal/finance/**'
+      - 'tests/fixtures/money-vectors.json'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'ios/**'
+      - 'internal/httpapi/**'
+      - 'internal/storage/**'
+      - 'internal/finance/**'
+      - 'tests/fixtures/money-vectors.json'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    name: CapitalKit tests against a demo server
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.4'
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Start the server with isolated demo data
+        run: |
+          go build -o "$RUNNER_TEMP/CapitalTracker" ./cmd/capital-tracker
+          "$RUNNER_TEMP/CapitalTracker" --demo --no-browser --port 8765 > "$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8765/api/meta && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/server.log"
+          exit 1
+      - name: Unit and integration tests
+        working-directory: ios/CapitalKit
+        env:
+          CT_TEST_SERVER: http://127.0.0.1:8765
+        run: swift test
+      - name: Server log
+        if: failure()
+        run: cat "$RUNNER_TEMP/server.log"
+
+  app:
+    name: App build and unsigned IPA
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the app version
+        id: version
+        run: |
+          version="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' internal/buildinfo/buildinfo.go)"
+          test -n "$version"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+      - name: Build for the simulator
+        working-directory: ios
+        run: >
+          xcodebuild -project CapitalTracker.xcodeproj -scheme CapitalTracker
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/sim"
+          build
+      - name: Build an unsigned device app
+        working-directory: ios
+        run: >
+          xcodebuild -project CapitalTracker.xcodeproj -scheme CapitalTracker -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device"
+          CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=${{ steps.version.outputs.value }}
+          CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          build
+      - name: Package the IPA for SideStore
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/CapitalTracker.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "CapitalTracker-${{ steps.version.outputs.value }}-${{ github.run_number }}.ipa" Payload
+          ls -l *.ipa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CapitalTracker-ios-${{ steps.version.outputs.value }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/ipa/*.ipa
+          retention-days: 30
+          if-no-files-found: error
