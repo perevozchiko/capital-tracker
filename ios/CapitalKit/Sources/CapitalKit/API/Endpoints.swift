@@ -131,4 +131,29 @@ extension APIClient {
   public func latestRates(for month: YearMonth) async throws(APIError) -> LatestRates {
     try await get("/api/exchange-rates", query: [URLQueryItem(name: "month", value: month.description)])
   }
+
+  // MARK: Income and expenses
+
+  /// Every saved month of income or major expenses, with entries, oldest first.
+  public func entryMonths(_ kind: EntryKind) async throws(APIError) -> [EntryMonth] {
+    try await get("/api/\(kind.path)")
+  }
+
+  /// The month's recurring expenses, inherited from an earlier month when it
+  /// has no list of its own.
+  public func recurringExpenses(_ month: YearMonth) async throws(APIError) -> EntryMonth {
+    try await get("/api/recurring-expenses/\(month)")
+  }
+
+  /// Replaces the month's entries (and groups for expenses) as a whole.
+  public func saveEntries(_ kind: EntryKind, _ month: YearMonth, _ update: EntriesUpdate) async throws(APIError) {
+    try await send(.put, "/api/\(kind.path)/\(month)", body: update)
+  }
+
+  /// Removes the month's entries and its review marker (income and major expenses).
+  public func deleteEntries(_ kind: EntryKind, _ month: YearMonth) async throws(APIError) {
+    try await send(.delete, "/api/\(kind.path)/\(month)")
+  }
+
+  public func savedRates() async throws(APIError) -> [SavedRate] { try await get("/api/exchange-rates/history") }
 }

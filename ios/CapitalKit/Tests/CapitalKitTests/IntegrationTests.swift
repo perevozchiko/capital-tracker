@@ -112,4 +112,46 @@ struct IntegrationTests {
     try await api.deleteGroup(group.id)
     #expect(try await api.accounts().contains { $0.id == created.id } == false)
   }
+
+  /// Income, major and recurring expense writes on an unused future month.
+  @Test func entryWrites() async throws {
+    let latest = try #require(try await api.months().map(\.month).max())
+    let month = try #require(latest.adding(months: 30))
+    let after = try #require(month.next)
+
+    var income = EntryDraft(kind: .incomes, month: month, saved: nil)
+    #expect(income.add(name: "CI salary", amount: "1 000,50", currency: "USD", to: nil) == nil)
+    income.rates["USD"] = "1.1"
+    try await api.saveEntries(.incomes, month, try income.update().get())
+    let savedIncome = try #require(try await api.entryMonths(.incomes).first { $0.month == month })
+    #expect(savedIncome.totalEurMinor == income.totalMinor)
+    try await api.deleteEntries(.incomes, month)
+    #expect(try await api.entryMonths(.incomes).contains { $0.month == month } == false)
+
+    var expenses = EntryDraft(kind: .expenses, month: month, saved: nil)
+    let home = try expenses.createGroup("Home").get()
+    #expect(expenses.add(name: "Sofa", amount: "300", currency: "EUR", to: home) == nil)
+    #expect(expenses.add(name: "Ticket", amount: "100", currency: "EUR", to: nil) == nil)
+    try await api.saveEntries(.expenses, month, try expenses.update().get())
+    let savedExpenses = try #require(try await api.entryMonths(.expenses).first { $0.month == month })
+    let reloaded = EntryDraft(kind: .expenses, month: month, saved: savedExpenses)
+    #expect(reloaded.groups.map(\.name) == ["Home"])
+    #expect(reloaded.groups.first?.rows.map(\.name) == ["Sofa"])
+    #expect(savedExpenses.groups?.first?.totalEurMinor == "30000")
+    try await api.deleteEntries(.expenses, month)
+
+    let before = try await api.recurringExpenses(after)
+    var recurring = EntryDraft(kind: .recurringExpenses, month: month, saved: before)
+    #expect(recurring.add(name: "CI internet", amount: "20", currency: "EUR", to: nil) == nil)
+    try await api.saveEntries(.recurringExpenses, month, try recurring.update().get())
+    let inherited = try await api.recurringExpenses(after)
+    #expect(inherited.inheritedFrom == month)
+    #expect(inherited.entries.contains { $0.name == "CI internet" })
+    // "Delete" saves an empty list for the month; the later month inherits it.
+    try await api.saveEntries(.recurringExpenses, month, EntriesUpdate(entries: [], groups: nil))
+    #expect(try await api.recurringExpenses(after).entries.isEmpty)
+
+    let rates = try await api.savedRates()
+    #expect(rates.allSatisfy { $0.currency != "EUR" })
+  }
 }
