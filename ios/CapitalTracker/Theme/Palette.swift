@@ -65,3 +65,38 @@ struct LedgerButtonStyle: ButtonStyle {
       .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
   }
 }
+
+/// Text input: input background, 1pt border, 2pt corners; red when invalid.
+struct LedgerFieldStyle: ViewModifier {
+  var invalid = false
+  func body(content: Content) -> some View {
+    content
+      .padding(.horizontal, 10)
+      .frame(minHeight: 44)
+      .background(Palette.input)
+      .overlay(
+        RoundedRectangle(cornerRadius: 2).stroke(invalid ? Palette.negative : Palette.borderStrong, lineWidth: 1))
+  }
+}
+
+extension View {
+  func ledgerField(invalid: Bool = false) -> some View { modifier(LedgerFieldStyle(invalid: invalid)) }
+
+  /// Small muted label above a group, like the web app's `.overline`.
+  func overline() -> some View {
+    font(.footnote.weight(.medium)).foregroundStyle(Palette.muted)
+  }
+}
+
+/// A field label with its control below.
+struct LabeledField<Content: View>: View {
+  var label: LocalizedStringKey
+  @ViewBuilder var content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(label).font(.subheadline.weight(.semibold))
+      content
+    }
+  }
+}
