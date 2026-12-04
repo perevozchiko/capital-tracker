@@ -13,9 +13,7 @@ struct MainView: View {
         NavigationStack { DashboardView() }
       }
       Tab("Balances", systemImage: "calendar", value: AppModel.Tab.balances) {
-        NavigationStack {
-          LaterStageView(title: "Monthly balances").screenChrome("Monthly balances")
-        }
+        NavigationStack { MonthlyView() }
       }
       Tab("Income", systemImage: "arrow.down.circle", value: AppModel.Tab.income) {
         NavigationStack { LaterStageView(title: "Income").screenChrome("Income") }
@@ -29,7 +27,9 @@ struct MainView: View {
             .navigationDestination(for: AppModel.MoreDestination.self) { destination in
               switch destination {
               case .accounts:
-                LaterStageView(title: "Accounts").screenChrome("Accounts")
+                AccountsView()
+              case .accountHistory(let id):
+                AccountHistoryView(accountID: id)
               case .recurringExpenses:
                 LaterStageView(title: "Recurring expenses").screenChrome("Recurring expenses")
               case .fxRates:
