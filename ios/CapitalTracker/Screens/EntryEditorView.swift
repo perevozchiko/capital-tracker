@@ -279,7 +279,7 @@ struct EntryEditorView: View {
             Button("Rename", systemImage: "pencil") { groupSheet = .rename(group) }
             Button("Delete", systemImage: "trash", role: .destructive) { deleteGroup = group }
           } label: {
-            Image(systemName: "ellipsis").frame(width: 32, height: 32).contentShape(Rectangle())
+            Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
           }
           .accessibilityLabel("Group actions")
         }
@@ -339,7 +339,7 @@ struct EntryEditorView: View {
         Menu {
           rowActions(row, index: index, count: count, draft: draft)
         } label: {
-          Image(systemName: "ellipsis").frame(width: 32, height: 44).contentShape(Rectangle())
+          Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(texts.actions)
       }

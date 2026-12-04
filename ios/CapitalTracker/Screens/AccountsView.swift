@@ -267,7 +267,7 @@ struct AccountsView: View {
         Button("Delete", systemImage: "trash", role: .destructive) { deleteGroup = group }
       } label: {
         Image(systemName: "ellipsis")
-          .frame(width: 32, height: 32)
+          .frame(width: 44, height: 44)
           .contentShape(Rectangle())
       }
       .accessibilityLabel("Group actions")
