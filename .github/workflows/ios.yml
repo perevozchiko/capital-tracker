@@ -73,9 +73,27 @@ jobs:
           print(next(d["udid"] for r in ios for d in runtimes[r] if d["name"].startswith("iPhone")))
           ')"
           echo "Simulator: $device"
+          # No keyboard tutorials over the text fields on a fresh simulator.
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl spawn "$device" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcodebuild -project CapitalTracker.xcodeproj -scheme CapitalTracker \
             -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/uitest" \
             -resultBundlePath "$RUNNER_TEMP/UITests.xcresult" test
+      - name: Report UI test failures
+        if: failure()
+        run: |
+          result="$RUNNER_TEMP/UITests.xcresult"
+          test -d "$result" || { echo "::error title=UI tests::no result bundle (build or simulator failure)"; exit 0; }
+          xcrun xcresulttool get test-results summary --path "$result" --compact | python3 -c '
+          import json, sys
+          summary = json.load(sys.stdin)
+          for failure in summary.get("testFailures", []):
+              text = " ".join(failure.get("failureText", "").split())[:900]
+              print("::error title=" + failure.get("testName", "UI test") + "::" + text)
+          print("::notice title=UI tests::" + summary.get("result", "?") + " passed=" + str(summary.get("passedTests")) + " failed=" + str(summary.get("failedTests")))
+          '
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
