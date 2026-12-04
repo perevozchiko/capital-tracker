@@ -164,7 +164,30 @@ final class AppModel {
       return
     }
     do { try await connect(origin) } catch { phase = .unreachable(Messages.text(for: error)) }
+    #if DEBUG
+      applyDebugLaunchArguments()
+    #endif
   }
+
+  #if DEBUG
+    /// Screenshots and manual checks: `-debug.tab balances`,
+    /// `-debug.more settings`, `-debug.month 2026-09`, `-debug.showAmounts YES`. Debug builds only.
+    private func applyDebugLaunchArguments() {
+      let tabs: [String: Tab] = [
+        "home": .home, "balances": .balances, "income": .income, "expenses": .expenses, "more": .more,
+      ]
+      let more: [String: MoreDestination] = [
+        "accounts": .accounts, "recurringExpenses": .recurringExpenses, "fxRates": .fxRates, "settings": .settings,
+      ]
+      if let tab = defaults.string(forKey: "debug.tab").flatMap({ tabs[$0] }) { self.tab = tab }
+      if let destination = defaults.string(forKey: "debug.more").flatMap({ more[$0] }) {
+        tab = .more
+        morePath = [destination]
+      }
+      if defaults.bool(forKey: "debug.showAmounts") { amountsHidden = false }
+      if let month = defaults.string(forKey: "debug.month").flatMap(YearMonth.init) { self.month = month }
+    }
+  #endif
 
   /// Checks the server and decides between signing in and the main screens.
   /// Remembers the address only once the server has answered.

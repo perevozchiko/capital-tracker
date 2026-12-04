@@ -10,6 +10,13 @@ struct ScreenChrome: ViewModifier {
   func body(content: Content) -> some View {
     @Bindable var model = model
     content
+      // Below the navigation bar, so the month switcher stays reachable.
+      .safeAreaInset(edge: .top, spacing: 0) {
+        VStack(spacing: 0) {
+          if let snapshot = model.snapshot { BackupBanner(backup: snapshot) }
+          if let since = model.offlineSince { OfflineBanner(since: since) }
+        }
+      }
       .navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

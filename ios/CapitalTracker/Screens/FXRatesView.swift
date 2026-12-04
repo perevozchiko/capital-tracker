@@ -206,7 +206,7 @@ private struct CurrencyCard: View {
         AxisGridLine().foregroundStyle(Palette.chartGrid)
         AxisValueLabel {
           if let rate = value.as(Double.self) {
-            Text(verbatim: rate.formatted(.number.precision(.significantDigits(1...5)).grouping(.never)))
+            Text(verbatim: rate.formatted(.number.precision(.significantDigits(1...5)).grouping(.never).locale(Locale(identifier: "en_US"))))
               .font(.caption2)
               .foregroundStyle(Palette.muted)
           }

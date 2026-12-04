@@ -7,10 +7,11 @@ struct CapitalTrackerApp: App {
   var body: some Scene {
     WindowGroup {
       RootView()
+        // The lock reads the model, so it sits inside .environment(model).
+        .privacyLock()
         .environment(model)
         .preferredColorScheme(model.colorScheme)
         .tint(Palette.text)
-        .privacyLock()
     }
   }
 }
