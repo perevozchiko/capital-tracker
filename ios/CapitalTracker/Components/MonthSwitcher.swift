@@ -12,7 +12,7 @@ struct MonthSwitcher: View {
       Button {
         if let previous = model.month.previous { model.select(previous) }
       } label: {
-        Image(systemName: "chevron.left").frame(width: 32, height: 32)
+        Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
       }
       .disabled(model.month.previous == nil)
       .accessibilityLabel("Previous")
@@ -30,7 +30,7 @@ struct MonthSwitcher: View {
       Button {
         if let next = model.month.next { model.select(next) }
       } label: {
-        Image(systemName: "chevron.right").frame(width: 32, height: 32)
+        Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
       }
       .disabled(model.month.next == nil)
       .accessibilityLabel("Next")
