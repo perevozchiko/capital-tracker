@@ -156,4 +156,52 @@ extension APIClient {
   }
 
   public func savedRates() async throws(APIError) -> [SavedRate] { try await get("/api/exchange-rates/history") }
+
+  // MARK: Backups
+
+  /// Always live, also while a backup is viewed.
+  public func backups() async throws(APIError) -> BackupStatus { try await get("/api/backups") }
+
+  @discardableResult
+  public func createBackup() async throws(APIError) -> BackupInfo { try await send(.post, "/api/backups") }
+
+  /// Saves a recovery copy first, then replaces all data with the backup.
+  public func restoreBackup(_ id: String) async throws(APIError) {
+    let path = "/api/backups/" + (id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id) + "/restore"
+    try await send(.post, path, headers: ["X-Capital-Tracker-Restore": "replace"])
+  }
+
+  // MARK: Data
+
+  /// The complete JSON snapshot (of the viewed backup, if any).
+  public func exportData() async throws(APIError) -> Data { try await data("/api/data/export") }
+
+  /// Replaces all data with an export file, after `ImportFile.check`.
+  public func importData(_ json: Data) async throws(APIError) {
+    try await sendRaw(.post, "/api/data/import", json: json, headers: ["X-Capital-Tracker-Import": "replace"])
+  }
+
+  /// Erases every account, month, note, rate and setting.
+  public func clearAllData() async throws(APIError) {
+    struct Body: Encodable, Sendable { var confirm = "DELETE" }
+    try await send(.post, "/api/data/clear", body: Body(), headers: ["X-Capital-Tracker-Clear": "DELETE"])
+  }
+
+  // MARK: Updates
+
+  public func updateStatus() async throws(APIError) -> UpdateStatus { try await get("/api/update/status") }
+
+  public func checkForUpdate() async throws(APIError) -> UpdateStatus {
+    try await send(.post, "/api/update/check", body: Empty())
+  }
+
+  /// Starts installing `version`. The request id makes a lost answer
+  /// recoverable through the status, never by repeating the request.
+  public func startUpdate(to version: String, requestID: String) async throws(APIError) -> UpdateStatus {
+    struct Body: Encodable, Sendable {
+      var targetVersion: String
+      var requestId: String
+    }
+    return try await send(.post, "/api/update/start", body: Body(targetVersion: version, requestId: requestID))
+  }
 }

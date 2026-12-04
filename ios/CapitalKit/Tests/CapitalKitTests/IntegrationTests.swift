@@ -154,4 +154,40 @@ struct IntegrationTests {
     let rates = try await api.savedRates()
     #expect(rates.allSatisfy { $0.currency != "EUR" })
   }
+
+  /// Backups, read-only preview, exports and a full import round trip.
+  @Test func dataAndBackupRoutes() async throws {
+    let created = try await api.createBackup()
+    let status = try await api.backups()
+    #expect(status.limit == 50)
+    #expect(status.backups.contains { $0.id == created.id })
+    #expect(created.created != nil)
+
+    let preview = APIClient(origin: api.origin)
+    await preview.setSnapshot(created.id)
+    #expect(try await preview.months() == (try await api.months()))
+    await #expect(throws: APIError.readOnlySnapshot) {
+      try await preview.createGroup(name: "never")
+    }
+
+    let export = try await api.exportData()
+    let snapshot = try TabularExport.Snapshot.decode(export)
+    #expect(!snapshot.balances.isEmpty)
+    let csv = String(decoding: try TabularExport.csv(snapshot), as: UTF8.self)
+    #expect(csv.split(separator: "\r\n").count == snapshot.balances.count + 1)
+    #expect(try TabularExport.excel(snapshot).count > 1000)
+
+    guard case .success(let summary) = ImportFile.check(export) else {
+      Issue.record("the server's own export must pass the client check")
+      return
+    }
+    let accounts = try await api.accounts().count
+    #expect(summary.accounts == accounts)
+    try await api.importData(export)
+    #expect(try await api.accounts().count == accounts)
+
+    let update = try await api.updateStatus()
+    #expect(update.enabled == false)
+    await #expect(throws: APIError.self) { _ = try await api.checkForUpdate() }
+  }
 }
