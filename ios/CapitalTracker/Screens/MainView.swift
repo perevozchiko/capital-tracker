@@ -16,10 +16,10 @@ struct MainView: View {
         NavigationStack { MonthlyView() }
       }
       Tab("Income", systemImage: "arrow.down.circle", value: AppModel.Tab.income) {
-        NavigationStack { LaterStageView(title: "Income").screenChrome("Income") }
+        NavigationStack { EntryEditorView(kind: .incomes) }
       }
       Tab("Expenses", systemImage: "arrow.up.circle", value: AppModel.Tab.expenses) {
-        NavigationStack { LaterStageView(title: "Major expenses").screenChrome("Major expenses") }
+        NavigationStack { EntryEditorView(kind: .expenses) }
       }
       Tab("More", systemImage: "ellipsis", value: AppModel.Tab.more) {
         NavigationStack(path: $model.morePath) {
@@ -31,9 +31,9 @@ struct MainView: View {
               case .accountHistory(let id):
                 AccountHistoryView(accountID: id)
               case .recurringExpenses:
-                LaterStageView(title: "Recurring expenses").screenChrome("Recurring expenses")
+                EntryEditorView(kind: .recurringExpenses)
               case .fxRates:
-                LaterStageView(title: "FX Rates").screenChrome("FX Rates", showsMonth: false)
+                FXRatesView()
               case .settings:
                 SettingsView()
               }
