@@ -41,12 +41,6 @@ struct MainView: View {
         }
       }
     }
-    .safeAreaInset(edge: .top, spacing: 0) {
-      VStack(spacing: 0) {
-        if let snapshot = model.snapshot { BackupBanner(backup: snapshot) }
-        if let since = model.offlineSince { OfflineBanner(since: since) }
-      }
-    }
     .confirmationDialog(
       "Discard unsaved changes?",
       isPresented: Binding(get: { model.pendingNavigation != nil }, set: { if !$0 { model.keepEditing() } }),

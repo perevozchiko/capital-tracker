@@ -26,6 +26,8 @@ struct SettingsView: View {
   }
 
   private var preview: Bool { model.snapshot != nil }
+  /// Cached answers only: every change waits until the server answers again.
+  private var offline: Bool { model.offlineSince != nil }
 
   var body: some View {
     List {
@@ -115,7 +117,7 @@ struct SettingsView: View {
       ) {
         ForEach(AppModel.Theme.allCases) { Text($0.label).tag($0) }
       }
-      .disabled(savingTheme || preview)
+      .disabled(savingTheme || preview || offline)
       if let themeError {
         Text(themeError).foregroundStyle(Palette.negative).font(.footnote)
       }
@@ -164,7 +166,7 @@ struct SettingsView: View {
             Task { await createBackup() }
           }
           .buttonStyle(LedgerButtonStyle(primary: true, compact: true))
-          .disabled(backupBusy || preview)
+          .disabled(backupBusy || preview || offline)
           Spacer()
           Button("Refresh list") { Task { await loadBackups() } }
             .buttonStyle(LedgerButtonStyle(compact: true))
@@ -211,11 +213,11 @@ struct SettingsView: View {
       HStack(spacing: 10) {
         Button("View") { model.view(backup) }
           .buttonStyle(LedgerButtonStyle(compact: true))
-          .disabled(viewing || backupBusy)
+          .disabled(viewing || backupBusy || offline)
         if !preview {
           Button("Restore") { restore = backup }
             .buttonStyle(LedgerButtonStyle(danger: true, compact: true))
-            .disabled(backupBusy)
+            .disabled(backupBusy || offline)
         }
       }
     }
@@ -238,7 +240,7 @@ struct SettingsView: View {
       Section {
         Button("Export JSON") { Task { await export(.json) } }
         if !preview {
-          Button("Import JSON") { importing = true }
+          Button("Import JSON") { importing = true }.disabled(offline)
         }
       } header: {
         Text("JSON import and export")
@@ -254,7 +256,7 @@ struct SettingsView: View {
 
   private var dangerSection: some View {
     Section {
-      Button("Delete all data", role: .destructive) { clearing = true }
+      Button("Delete all data", role: .destructive) { clearing = true }.disabled(offline)
     } header: {
       Text("Danger zone")
     } footer: {
@@ -276,7 +278,7 @@ struct SettingsView: View {
         LabeledContent("Server version", value: "v" + meta.version)
         LabeledContent("Commit", value: String((meta.commit ?? "unknown").prefix(12)))
       }
-      if !preview { UpdatePanel() }
+      if !preview { UpdatePanel().disabled(offline) }
     } header: {
       Text("About")
     }
