@@ -34,6 +34,7 @@ struct RootView: View {
         UnreachableView(message: message)
       case .ready:
         MainView()
+          .toastOverlay()
           .fullScreenCover(isPresented: $model.sessionExpired) {
             SignInView(expired: true)
           }

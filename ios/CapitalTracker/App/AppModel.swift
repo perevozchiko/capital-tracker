@@ -19,7 +19,10 @@ final class AppModel {
 
   enum Tab: Hashable { case home, balances, income, expenses, more }
 
-  enum MoreDestination: Hashable { case accounts, recurringExpenses, fxRates, settings }
+  enum MoreDestination: Hashable {
+    case accounts, recurringExpenses, fxRates, settings
+    case accountHistory(Int64)
+  }
 
   enum Theme: String, CaseIterable, Identifiable {
     case system, light, dark
@@ -53,8 +56,24 @@ final class AppModel {
   /// Bumped after signing in again so open screens reload.
   private(set) var reloadToken = 0
 
+  /// The message over the tab bar; cleared after 3.5 seconds.
+  private(set) var toast: Toast?
+  /// Groups folded on Accounts and Monthly balances (shared, like the web app).
+  private(set) var collapsedGroups: Set<String>
+
+  struct Toast: Equatable, Identifiable {
+    let id = UUID()
+    var message: String
+    var isError: Bool
+  }
+
+  /// Why changes are not possible right now (backup preview, offline), or `nil`.
+  var readOnlyReason: String? { nil }
+
   /// Set by screens with a draft; navigation then asks before discarding it.
   var hasUnsavedChanges = false
+  /// Bumped when the user discards a draft: screens reset their edits.
+  private(set) var discardToken = 0
   /// A navigation waiting for "Discard changes".
   private(set) var pendingNavigation: (() -> Void)?
 
@@ -63,8 +82,36 @@ final class AppModel {
   private static let recentKey = "server.recent"
   private static let themeKey = "appearance.theme"
 
+  private static let collapsedKey = "groups.collapsed"
+
   init() {
     theme = Theme(rawValue: UserDefaults.standard.string(forKey: AppModel.themeKey) ?? "") ?? .dark
+    collapsedGroups = Set(UserDefaults.standard.stringArray(forKey: AppModel.collapsedKey) ?? [])
+  }
+
+  // MARK: Feedback
+
+  func notify(_ message: String, error: Bool = false) {
+    let toast = Toast(message: message, isError: error)
+    self.toast = toast
+    AccessibilityNotification.Announcement(message).post()
+    Task {
+      try? await Task.sleep(for: .seconds(3.5))
+      if self.toast?.id == toast.id { self.toast = nil }
+    }
+  }
+
+  func dismissToast() { toast = nil }
+
+  func notify(_ error: APIError) { notify(Messages.text(for: error), error: true) }
+
+  func isCollapsed(_ key: String) -> Bool { collapsedGroups.contains(key) }
+
+  func setCollapsed(_ keys: [String], _ collapsed: Bool) {
+    for key in keys {
+      if collapsed { collapsedGroups.insert(key) } else { collapsedGroups.remove(key) }
+    }
+    defaults.set(collapsedGroups.sorted(), forKey: AppModel.collapsedKey)
   }
 
   var colorScheme: ColorScheme? {
@@ -222,6 +269,7 @@ final class AppModel {
     let action = pendingNavigation
     pendingNavigation = nil
     hasUnsavedChanges = false
+    discardToken += 1
     action?()
   }
 

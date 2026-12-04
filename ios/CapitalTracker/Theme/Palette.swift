@@ -48,21 +48,40 @@ struct Rule: View {
   }
 }
 
-/// Primary button: inverted fill, 2pt corners.
+/// Ledger buttons, 2pt corners: primary has the inverted fill, danger red
+/// text, dangerSolid a red fill. Compact is for buttons inside rows.
 struct LedgerButtonStyle: ButtonStyle {
   var primary = false
+  var danger = false
+  var dangerSolid = false
+  var compact = false
   @Environment(\.isEnabled) private var isEnabled
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.body.weight(.semibold))
-      .padding(.horizontal, 16)
+      .font(compact ? .footnote.weight(.semibold) : .body.weight(.semibold))
+      .padding(.horizontal, compact ? 10 : 16)
       .frame(minHeight: 44)
-      .foregroundStyle(primary ? Palette.onPrimary : Palette.text)
-      .background(primary ? Palette.text : Color.clear)
-      .overlay(RoundedRectangle(cornerRadius: 2).stroke(Palette.borderStrong, lineWidth: primary ? 0 : 1))
+      .foregroundStyle(foreground)
+      .background(background)
+      .overlay(
+        RoundedRectangle(cornerRadius: 2).stroke(
+          danger ? Palette.negative : Palette.borderStrong, lineWidth: primary || dangerSolid ? 0 : 1)
+      )
       .clipShape(RoundedRectangle(cornerRadius: 2))
+      .contentShape(Rectangle())
       .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+  }
+
+  private var foreground: Color {
+    if dangerSolid { return .white }
+    if primary { return Palette.onPrimary }
+    return danger ? Palette.negative : Palette.text
+  }
+
+  private var background: Color {
+    if dangerSolid { return Color(red: 0.70, green: 0.15, blue: 0.12) }
+    return primary ? Palette.text : Color.clear
   }
 }
 
