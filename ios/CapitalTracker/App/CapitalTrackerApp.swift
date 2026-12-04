@@ -10,6 +10,7 @@ struct CapitalTrackerApp: App {
         .environment(model)
         .preferredColorScheme(model.colorScheme)
         .tint(Palette.text)
+        .privacyLock()
     }
   }
 }

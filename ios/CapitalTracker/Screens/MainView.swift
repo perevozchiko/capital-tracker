@@ -41,6 +41,9 @@ struct MainView: View {
         }
       }
     }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      if let snapshot = model.snapshot { BackupBanner(backup: snapshot) }
+    }
     .confirmationDialog(
       "Discard unsaved changes?",
       isPresented: Binding(get: { model.pendingNavigation != nil }, set: { if !$0 { model.keepEditing() } }),
@@ -103,5 +106,28 @@ struct LaterStageView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Palette.background)
+  }
+}
+
+/// "Archive · read only" while a backup is viewed.
+struct BackupBanner: View {
+  @Environment(AppModel.self) private var model
+  var backup: BackupInfo
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(verbatim: String(localized: "Archive · read only") + (backup.created.map { " · " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""))
+        .font(.subheadline.weight(.bold))
+      Text("You are viewing an older copy. Your current data is safe. Browse any section, then return when you are ready.")
+        .font(.caption)
+      Button("Return to current data") { model.returnToCurrentData() }
+        .buttonStyle(LedgerButtonStyle(primary: true, compact: true))
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 10)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Palette.surface2)
+    .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 2) }
+    .foregroundStyle(Palette.text)
   }
 }
