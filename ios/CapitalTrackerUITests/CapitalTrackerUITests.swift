@@ -33,6 +33,17 @@ final class CapitalTrackerUITests: XCTestCase {
     XCTAssertTrue(element.isHittable, "\(element) is not reachable")
   }
 
+  /// Closes the keyboard, which otherwise covers the buttons and the tab bar.
+  func dismissKeyboard(in app: XCUIApplication) {
+    let done = app.buttons["Done"].firstMatch
+    if done.exists && done.isHittable {
+      done.tap()
+    } else if app.keyboards.count > 0 {
+      app.keyboards.buttons.element(boundBy: app.keyboards.buttons.count - 1).tap()
+    }
+    _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
+  }
+
   /// Any element whose label contains `text` (rows are buttons and menus,
   /// not plain static texts).
   func element(_ text: String, in app: XCUIApplication) -> XCUIElement {
@@ -76,6 +87,7 @@ final class CapitalTrackerUITests: XCTestCase {
     amount.typeText("12.34")
     app.buttons["Add income"].tap()
     XCTAssertTrue(element("UI test income", in: app).waitForExistence(timeout: 5))
+    dismissKeyboard(in: app)
     let save = app.buttons["Save income"]
     reveal(save, in: app)
     save.tap()
@@ -93,6 +105,7 @@ final class CapitalTrackerUITests: XCTestCase {
     amount.typeText("1")
     app.buttons["Add income"].tap()
     XCTAssertTrue(element("Draft row 77", in: app).waitForExistence(timeout: 5))
+    dismissKeyboard(in: app)
     app.tabBars.buttons["Home"].tap()
     XCTAssertTrue(element("Discard unsaved changes?", in: app).waitForExistence(timeout: 5))
   }
