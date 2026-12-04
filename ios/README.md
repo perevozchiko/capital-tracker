@@ -6,8 +6,8 @@ Requires iOS 26 and Xcode 26 or later. There are no third-party dependencies.
 
 | Path | Role |
 | --- | --- |
-| `CapitalKit/` | Swift package without UI: API client, cookies, exact money arithmetic, months, response cache |
-| `CapitalTracker/` | The SwiftUI app target: `App/` (state, sign-in session, Keychain), `Screens/`, `Components/`, `Theme/`. Files are picked up automatically by the Xcode project |
+| `CapitalKit/` | Swift package without UI: API client, cookies, offline response cache, exact money arithmetic, months, dashboard, balance and entry drafts, chart series, CSV/Excel export, backup and update models |
+| `CapitalTracker/` | The SwiftUI app target: `App/` (state, sign-in session, Keychain, messages), `Screens/`, `Components/` (charts, forms, Face ID lock), `Theme/`, `Resources/` (app icon). Files are picked up automatically by the Xcode project |
 | `CapitalTracker.xcodeproj` | Xcode project that links the local `CapitalKit` package |
 
 ## Build

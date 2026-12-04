@@ -69,11 +69,16 @@ final class AppModel {
 
   /// The backup being viewed read-only, or `nil` for current data.
   private(set) var snapshot: BackupInfo?
+  /// Set while screens show cached answers because the server is out of reach.
+  private(set) var offlineSince: Date?
 
   /// Why changes are not possible right now (backup preview, offline), or `nil`.
   var readOnlyReason: String? {
     if snapshot != nil {
       return String(localized: "This archive is read only. Return to current data to make changes.")
+    }
+    if offlineSince != nil {
+      return String(localized: "You are offline. Changes are unavailable until the server can be reached.")
     }
     return nil
   }
@@ -168,7 +173,11 @@ final class AppModel {
       origin: origin,
       cookies: CookieJar(cookies: KeychainStore.cookies(for: origin)) { cookies in
         KeychainStore.save(cookies, for: origin)
-      })
+      },
+      cache: try? ResponseCache.standard())
+    await client.setConnectivityHandler { [weak self] date in
+      Task { @MainActor in self?.offlineSince = date }
+    }
     let meta = try await client.meta()
     guard meta.app == "capital-tracker" else { throw .invalidResponse(status: 200) }
     let status = try await client.authStatus()
@@ -198,6 +207,7 @@ final class AppModel {
   func signOut() async {
     guard let api else { return }
     try? await api.logout()
+    await api.clearCache()
     resetSession()
     phase = .signIn
   }
@@ -205,6 +215,7 @@ final class AppModel {
   /// Back to the address screen. Each server keeps its own cookies.
   func changeServer() {
     defaults.removeObject(forKey: AppModel.originKey)
+    if let api { Task { await api.clearCache() } }
     api = nil
     meta = nil
     resetSession()
@@ -225,6 +236,7 @@ final class AppModel {
   private func resetSession() {
     settings = nil
     snapshot = nil
+    offlineSince = nil
     sessionExpired = false
     hasUnsavedChanges = false
     pendingNavigation = nil
