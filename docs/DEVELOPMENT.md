@@ -55,7 +55,7 @@ The repository keeps **five workflows**:
 | **CI** | Pushes to `master`, PRs against `master`, or manual | One Ubuntu job runs Go tests/vet, JavaScript checks, formatting, release-planner tests and real Playwright/Chromium UI tests |
 | **Build Capital Tracker** | Manual only | Build development binaries on chosen platforms |
 | **Release** | Manual only | Validate, build, verify, tag and publish a versioned release |
-| **iOS** | Pushes to `master`/`dev` and PRs that touch `ios/`, the server API/storage/finance code, the shared money vectors or the app version; or manual | On macOS: CapitalKit unit tests plus integration tests against a `--demo` server, the app build, and an unsigned IPA artifact for SideStore |
+| **iOS** | Pushes to `master`/`dev` and PRs that touch `ios/`, the server API/storage/finance code, the shared money vectors or the app version; or manual | On macOS: CapitalKit unit tests plus integration tests and XCUITest scenarios on an iPhone simulator against a `--demo` server, the app build, and an unsigned IPA artifact for SideStore |
 | **Capture demo screenshots** | Manual, or pushes and PRs from `docs/refresh-screenshots-*` branches | Capture the real demo UI into `docs/screenshots/` |
 
 The former separate `Browser UI tests` workflow was redundant: it ran much of the same suite as CI and allocated an additional runner on every push. It has been consolidated into **CI**, including failed-browser-test trace artifacts. Older in-flight CI runs on the same branch or pull request are cancelled when replaced by a newer commit; completed history is retained by GitHub according to repository retention settings. Deleting historical runs does not change the number of runners used by future commits.

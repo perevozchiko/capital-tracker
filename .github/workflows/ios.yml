@@ -36,7 +36,7 @@ jobs:
   kit:
     name: CapitalKit tests against a demo server
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -61,6 +61,28 @@ jobs:
         env:
           CT_TEST_SERVER: http://127.0.0.1:8765
         run: swift test
+      - name: UI tests on an iPhone simulator against the same server
+        working-directory: ios
+        env:
+          TEST_RUNNER_CT_TEST_SERVER: http://127.0.0.1:8765
+        run: |
+          device="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          ios = sorted((r for r in runtimes if "iOS" in r), reverse=True)
+          print(next(d["udid"] for r in ios for d in runtimes[r] if d["name"].startswith("iPhone")))
+          ')"
+          echo "Simulator: $device"
+          xcodebuild -project CapitalTracker.xcodeproj -scheme CapitalTracker \
+            -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/uitest" \
+            -resultBundlePath "$RUNNER_TEMP/UITests.xcresult" test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: ios-ui-test-results
+          path: ${{ runner.temp }}/UITests.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Server log
         if: failure()
         run: cat "$RUNNER_TEMP/server.log"

@@ -9,6 +9,7 @@ struct ToastOverlay: ViewModifier {
       .overlay(alignment: .bottom) {
         if let toast = model.toast {
           Text(toast.message)
+            .accessibilityIdentifier("toast")
             .font(.subheadline.weight(.medium))
             .multilineTextAlignment(.leading)
             .foregroundStyle(toast.isError ? Color.white : Palette.onPrimary)
