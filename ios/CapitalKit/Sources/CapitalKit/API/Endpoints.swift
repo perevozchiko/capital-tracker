@@ -64,4 +64,71 @@ extension APIClient {
   public func recurringExpenseTotals() async throws(APIError) -> [FlowMonth] {
     try await get("/api/recurring-expenses")
   }
+
+  // MARK: Accounts and groups
+
+  @discardableResult
+  public func createAccount(_ account: NewAccount) async throws(APIError) -> Account {
+    try await send(.post, "/api/accounts", body: account)
+  }
+
+  @discardableResult
+  public func updateAccount(_ id: Int64, _ update: AccountUpdate) async throws(APIError) -> Account {
+    try await send(.patch, "/api/accounts/\(id)", body: update)
+  }
+
+  /// Only accounts that were never active in a saved month can be deleted.
+  public func deleteAccount(_ id: Int64) async throws(APIError) {
+    try await send(.delete, "/api/accounts/\(id)")
+  }
+
+  /// `month` is the first month excluded from totals.
+  public func archiveAccount(_ id: Int64, from month: YearMonth) async throws(APIError) {
+    struct Body: Encodable, Sendable { var month: YearMonth }
+    try await send(.post, "/api/accounts/\(id)/archive", body: Body(month: month))
+  }
+
+  public func restoreAccount(_ id: Int64, from month: YearMonth) async throws(APIError) {
+    struct Body: Encodable, Sendable { var startMonth: YearMonth }
+    try await send(.post, "/api/accounts/\(id)/restore", body: Body(startMonth: month))
+  }
+
+  /// Groups and order of every account at once.
+  public func assignAccounts(_ assignments: [AccountAssignment]) async throws(APIError) {
+    struct Body: Encodable, Sendable { var accounts: [AccountAssignment] }
+    try await send(.put, "/api/accounts/assignments", body: Body(accounts: assignments))
+  }
+
+  public func createGroup(name: String) async throws(APIError) {
+    struct Body: Encodable, Sendable { var name: String }
+    try await send(.post, "/api/groups", body: Body(name: name))
+  }
+
+  public func renameGroup(_ id: Int64, name: String) async throws(APIError) {
+    struct Body: Encodable, Sendable { var name: String }
+    try await send(.patch, "/api/groups/\(id)", body: Body(name: name))
+  }
+
+  /// Its accounts become ungrouped; nothing else changes.
+  public func deleteGroup(_ id: Int64) async throws(APIError) {
+    try await send(.delete, "/api/groups/\(id)")
+  }
+
+  public func reorderGroups(_ ids: [Int64]) async throws(APIError) {
+    struct Body: Encodable, Sendable { var ids: [Int64] }
+    try await send(.put, "/api/groups/reorder", body: Body(ids: ids))
+  }
+
+  // MARK: Months and rates
+
+  /// Removes the month with all its balances and rates.
+  public func deleteMonth(_ month: YearMonth) async throws(APIError) {
+    struct Body: Encodable, Sendable { var confirm: Bool }
+    try await send(.delete, "/api/months/\(month)", body: Body(confirm: true))
+  }
+
+  /// The latest available quotes. Nothing is saved.
+  public func latestRates(for month: YearMonth) async throws(APIError) -> LatestRates {
+    try await get("/api/exchange-rates", query: [URLQueryItem(name: "month", value: month.description)])
+  }
 }
