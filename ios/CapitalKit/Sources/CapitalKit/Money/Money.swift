@@ -50,6 +50,22 @@ public enum Money {
     return fraction.isEmpty ? whole : whole + "." + fraction
   }
 
+  /// Empty or a valid amount.
+  public static func isValidAmount(_ input: String) -> Bool {
+    do {
+      _ = try parseAmount(input)
+      return true
+    } catch { return false }
+  }
+
+  /// Empty or a valid rate.
+  public static func isValidRate(_ input: String) -> Bool {
+    do {
+      _ = try parseRate(input)
+      return true
+    } catch { return false }
+  }
+
   /// `"117.2"` → 11720000000. Accepts only the canonical API form.
   public static func scaledRate(_ rate: String) -> BigInt? {
     let parts = rate.split(separator: ".", omittingEmptySubsequences: false)

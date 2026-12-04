@@ -172,3 +172,49 @@ public struct FlowMonth: Codable, Sendable, Equatable {
     self.totalEurMinor = totalEurMinor
   }
 }
+
+public struct NewAccount: Codable, Sendable, Equatable {
+  public var name: String
+  public var currency: String
+  public var startMonth: YearMonth
+  public var groupId: Int64?
+  public init(name: String, currency: String, startMonth: YearMonth, groupId: Int64?) {
+    self.name = name
+    self.currency = currency
+    self.startMonth = startMonth
+    self.groupId = groupId
+  }
+}
+
+/// `PATCH /api/accounts/{id}`: one of the two fields.
+public struct AccountUpdate: Codable, Sendable, Equatable {
+  public var name: String?
+  public var currency: String?
+  public init(name: String? = nil, currency: String? = nil) {
+    self.name = name
+    self.currency = currency
+  }
+}
+
+/// One entry of the full `PUT /api/accounts/assignments` list.
+public struct AccountAssignment: Codable, Sendable, Equatable {
+  public var id: Int64
+  public var groupId: Int64?
+  public init(id: Int64, groupId: Int64?) {
+    self.id = id
+    self.groupId = groupId
+  }
+
+  // `group_id: null` is sent explicitly for Ungrouped.
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(id, forKey: .id)
+    try container.encode(groupId, forKey: .groupId)
+  }
+}
+
+/// Latest quotes from `GET /api/exchange-rates`: currency → canonical rate.
+public struct LatestRates: Codable, Sendable, Equatable {
+  public var date: String
+  public var rates: [String: String]
+}

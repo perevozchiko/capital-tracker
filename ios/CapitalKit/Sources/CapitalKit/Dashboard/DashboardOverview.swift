@@ -106,7 +106,7 @@ public struct DashboardOverview: Sendable, Equatable {
     self.groups = groupTotals
   }
 
-  static func trend(of delta: String?) -> Trend {
+  public static func trend(of delta: String?) -> Trend {
     guard let delta, let value = BigInt(delta), !value.isZero else { return .neutral }
     return value.isNegative ? .negative : .positive
   }
