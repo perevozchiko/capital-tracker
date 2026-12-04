@@ -3,10 +3,10 @@ import SwiftUI
 
 /// Home: the family total for the selected month, its change, the three money
 /// flows, the month review and money by account group (web/js/dashboard.js).
-/// The balance chart follows in stage 4.
 struct DashboardView: View {
   @Environment(AppModel.self) private var model
   @State private var overview: DashboardOverview?
+  @State private var history = HistorySeries([])
   @State private var error: String?
 
   private struct LoadKey: Equatable {
@@ -18,7 +18,7 @@ struct DashboardView: View {
     ScrollView {
       Group {
         if let overview, overview.month == model.month {
-          DashboardContent(overview: overview)
+          DashboardContent(overview: overview, history: history)
         } else if let error {
           ErrorState(message: error) { Task { await load() } }
         } else {
@@ -48,10 +48,13 @@ struct DashboardView: View {
       async let incomes = api.incomes()
       async let expenses = api.expenses()
       async let recurring = api.recurringExpenseTotals()
+      async let capital = api.capitalHistory()
       let result = try await DashboardOverview(
         month: month, dashboard: dashboard, groups: groups, accounts: accounts, incomes: incomes,
         expenses: expenses, recurringExpenses: recurring)
+      let points = try await capital.points
       guard !Task.isCancelled, month == model.month else { return }
+      history = HistorySeries(points.map { (month: $0.month, minor: $0.complete ? $0.totalEurMinor : nil) })
       overview = result
       error = nil
     } catch {
@@ -66,6 +69,7 @@ struct DashboardView: View {
 private struct DashboardContent: View {
   @Environment(AppModel.self) private var model
   var overview: DashboardOverview
+  var history: HistorySeries
   @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 44
   @ScaledMetric(relativeTo: .title) private var changeSize: CGFloat = 28
 
@@ -79,6 +83,17 @@ private struct DashboardContent: View {
       flows
       Rule().padding(.vertical, 20)
       review
+      Rule().padding(.vertical, 20)
+      VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .firstTextBaseline) {
+          Text("Family balance over time").font(.ledgerSerif(.title3))
+          Spacer()
+          Text("Month-end balances in EUR").font(.footnote).foregroundStyle(Palette.muted)
+        }
+        HistoryChart(
+          series: history, title: "Balance history",
+          emptyText: "Complete two months to see how your family balance changes.")
+      }
       if !overview.groups.isEmpty {
         Rule().padding(.vertical, 20)
         groups
