@@ -10,7 +10,7 @@ On phones, tap the menu button or swipe right from the leftmost 48 pixels of the
 
 ## iPhone app
 
-The iOS app is a native client for your Capital Tracker server: it has the same screens as the web app (Home, Balances, Income, Expenses, and under More: Accounts, Recurring expenses, FX Rates, Settings) and stores no finance data of its own. Install the `CapitalTracker-ios-…` IPA from the iOS workflow with SideStore, enter your server address (the HTTPS public origin from [Hosting](HOSTING.md), or a local address) and sign in with the same username, password and two-factor code. Sign-in cookies are kept in the iOS Keychain.
+The iOS app is a native client for your Capital Tracker server: it has the same screens as the web app (Home, Balances, Income, Expenses, and under More: Accounts, Recurring expenses, FX Rates, Settings) and stores no finance data of its own. Add the source `https://github.com/perevozchiko/capital-tracker/releases/download/ios-latest/apps.json` in AltStore and install Capital Tracker from it (new builds then show up there as updates), enter your server address (the HTTPS public origin from [Hosting](HOSTING.md), or a local address) and sign in with the same username, password and two-factor code. Sign-in cookies are kept in the iOS Keychain.
 
 - Amounts start hidden, like the web app; the eye button shows them.
 - Without a connection, screens show the last data received, marked **Offline · data from …**; changes are unavailable until the server answers again. Signing out or changing the server clears this cache.
