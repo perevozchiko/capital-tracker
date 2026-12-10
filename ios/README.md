@@ -31,8 +31,16 @@ The UI tests use the same server (`TEST_RUNNER_CT_TEST_SERVER`, default `http://
 
 The money tests read `tests/fixtures/money-vectors.json`, which the Go finance package and the web app check too. Change all three implementations together.
 
-## Install with SideStore
+## Install and update with AltStore
 
-The [iOS workflow](../.github/workflows/ios.yml) builds an unsigned IPA on every change under `ios/`. Download the `CapitalTracker-ios-…` artifact from the workflow run, unzip it, and open the `.ipa` in SideStore, which signs it with your Apple ID and refreshes it every 7 days.
+Install AltStore Classic with [AltServer](https://altstore.io) on a Mac. In AltStore open **Sources**, tap **+** and add
 
-The app version comes from `internal/buildinfo/buildinfo.go`; the build number is the workflow run number.
+```
+https://github.com/perevozchiko/capital-tracker/releases/download/ios-latest/apps.json
+```
+
+Then install Capital Tracker from that source. New builds appear under **My Apps** as updates; tap **Update**. AltStore refreshes the 7-day signature of the installed app while the phone can reach AltServer on the same network. SideStore accepts the same source, but needs a local VPN on the phone.
+
+The [iOS workflow](../.github/workflows/ios.yml) publishes the source: after a successful run on `master` it uploads the unsigned IPA and `apps.json` to the `ios-latest` pre-release (the last three IPAs are kept). The IPA is also a workflow artifact.
+
+The app version is `major.minor` from `internal/buildinfo/buildinfo.go` followed by the workflow run number, because AltStore and SideStore offer an update only when that three-part version grows.

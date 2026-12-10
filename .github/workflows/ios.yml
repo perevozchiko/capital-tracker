@@ -109,14 +109,18 @@ jobs:
     name: App build and unsigned IPA
     runs-on: macos-26
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.value }}
     steps:
       - uses: actions/checkout@v7
       - name: Read the app version
         id: version
         run: |
-          version="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' internal/buildinfo/buildinfo.go)"
-          test -n "$version"
-          echo "value=$version" >> "$GITHUB_OUTPUT"
+          # AltStore and SideStore offer an update only when X.Y.Z grows, so the last number
+          # is the workflow run number: server 1.5.0, run 12 -> app 1.5.12.
+          server="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' internal/buildinfo/buildinfo.go)"
+          test -n "$server"
+          echo "value=$(echo "$server" | cut -d. -f1,2).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
       - name: Build for the simulator
         working-directory: ios
         run: >
@@ -131,16 +135,75 @@ jobs:
           CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=${{ steps.version.outputs.value }}
           CURRENT_PROJECT_VERSION=${{ github.run_number }}
           build
-      - name: Package the IPA for SideStore
+      - name: Package the IPA for sideloading
         run: |
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/CapitalTracker.app" "$RUNNER_TEMP/ipa/Payload/"
           cd "$RUNNER_TEMP/ipa"
-          zip -qry "CapitalTracker-${{ steps.version.outputs.value }}-${{ github.run_number }}.ipa" Payload
+          zip -qry "CapitalTracker-${{ steps.version.outputs.value }}.ipa" Payload
           ls -l *.ipa
       - uses: actions/upload-artifact@v7
         with:
-          name: CapitalTracker-ios-${{ steps.version.outputs.value }}-${{ github.run_number }}
+          name: CapitalTracker-ios-${{ steps.version.outputs.value }}
           path: ${{ runner.temp }}/ipa/*.ipa
           retention-days: 30
           if-no-files-found: error
+
+  # AltStore reads apps.json from the fixed "ios-latest" pre-release. It is a
+  # pre-release so that the server's update check (releases/latest) ignores it.
+  publish:
+    name: Publish the AltStore source
+    needs: [kit, app]
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: CapitalTracker-ios-${{ needs.app.outputs.version }}
+          path: ipa
+      - name: Update the ios-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.app.outputs.version }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          ipa="CapitalTracker-$VERSION.ipa"
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/ios-latest"
+          jq -n \
+            --arg version "$VERSION" --arg build "$BUILD" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg url "$base/$ipa" --argjson size "$(stat -c %s "ipa/$ipa")" \
+            --arg icon "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/ios/CapitalTracker/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" \
+            '{
+              name: "Capital Tracker",
+              apps: [{
+                name: "Capital Tracker",
+                bundleIdentifier: "net.anasko.capitaltracker",
+                developerName: "Capital Tracker",
+                localizedDescription: "Native client for your Capital Tracker server.",
+                iconURL: $icon,
+                versions: [{
+                  version: $version, buildVersion: $build, date: $date,
+                  downloadURL: $url, size: $size, minOSVersion: "26.0"
+                }],
+                appPermissions: {
+                  entitlements: [],
+                  privacy: {NSFaceIDUsageDescription: "Face ID keeps your finances private when Require Face ID is on."}
+                }
+              }],
+              news: []
+            }' > apps.json
+          gh release view ios-latest > /dev/null 2>&1 ||
+            gh release create ios-latest --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title 'iOS app (AltStore source)' --notes "Add to AltStore: $base/apps.json"
+          # The IPA goes first, so apps.json never points at a missing file.
+          gh release upload ios-latest "ipa/$ipa" --clobber
+          gh release upload ios-latest apps.json --clobber
+          gh release view ios-latest --json assets \
+            --jq '.assets | map(select(.name | endswith(".ipa"))) | sort_by(.createdAt) | reverse | .[3:] | .[].name' |
+            while read -r old; do gh release delete-asset ios-latest "$old" --yes; done

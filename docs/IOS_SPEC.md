@@ -7,7 +7,7 @@
 Принятые решения:
 
 - **Тонкий клиент к существующему API.** Единственный источник истины — Go. Своей базы на телефоне нет. Офлайн доступен только кэш для чтения.
-- **Установка через SideStore** (бесплатный Apple ID): IPA без подписи из CI, переподписывает сам SideStore.
+- **Установка через AltStore** (бесплатный Apple ID): IPA без подписи из CI, переподписывает сам AltStore.
 - **iOS 26+**: SwiftUI, Liquid Glass, Swift Charts.
 
 Работа ведётся отдельными коммитами прямо в `master`, без веток. Код пишется этапами (раздел 11).
@@ -46,7 +46,7 @@ ios/
       Months/     YearMonth (1900-01…2200-12)
       Cache/      ResponseCache
     Tests/CapitalKitTests/
-  README.md                        # сборка, установка через SideStore
+  README.md                        # сборка, установка через AltStore
 tests/fixtures/money-vectors.json  # общие векторы для Go, Node и Swift
 .github/workflows/ios.yml
 ```
@@ -314,8 +314,8 @@ tests/fixtures/money-vectors.json  # общие векторы для Go, Node �
   3. сборка без подписи (`CODE_SIGNING_ALLOWED=NO`), упаковка `Payload/CapitalTracker.app` в `CapitalTracker.ipa` и загрузка как артефакт.
 - Проверить `tests/ci-workflows.test.mjs`: если он перечисляет workflow, обновить его.
 - **Тесты запускаются на GitHub, не на сервере** (правило из памяти). Локально только сборка, если нужна.
-- **Установка:** скачать IPA из артефактов и открыть в SideStore. Ограничения бесплатного Apple ID: продление каждые 7 дней (SideStore делает это сам), нет push-уведомлений и iCloud. Bundle ID: `net.anasko.capitaltracker` (SideStore добавит свой суффикс).
-- **Версия приложения:** `MARKETING_VERSION` совпадает с `internal/buildinfo/buildinfo.go`. В этапе 6 release workflow подставляет её автоматически; до этого значение задаётся вручную.
+- **Установка:** добавить в AltStore источник `apps.json` из pre-release `ios-latest` (его публикует iOS workflow), обновления ставятся оттуда. Ограничения бесплатного Apple ID: продление каждые 7 дней (AltStore делает это сам), нет push-уведомлений и iCloud. Bundle ID: `net.anasko.capitaltracker` (AltStore добавит свой суффикс).
+- **Версия приложения:** `major.minor` из `internal/buildinfo/buildinfo.go` плюс номер запуска iOS workflow: AltStore предлагает обновление, только когда растёт трёхчастный номер.
 
 ## 11. Этапы
 
@@ -335,7 +335,7 @@ tests/fixtures/money-vectors.json  # общие векторы для Go, Node �
 
 - Своя база на телефоне и синхронизация.
 - iPad-раскладка с сайдбаром (iPhone-раскладка на iPad просто работает).
-- Виджеты, Live Activities, push-уведомления (бесплатный аккаунт SideStore их почти не поддерживает).
+- Виджеты, Live Activities, push-уведомления (бесплатный аккаунт AltStore их почти не поддерживает).
 - Русская локализация (каркас String Catalog готов).
 - Изменения Go-сервера. Если позже понадобится, например, bearer-токен вместо cookie, это обсуждается отдельно.
 
