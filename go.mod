@@ -3,8 +3,8 @@ module github.com/perevozchiko/capital-tracker
 go 1.27.4
 
 require (
-	golang.org/x/crypto v0.58.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/crypto v0.61.0
+	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.62.0
 )
 
