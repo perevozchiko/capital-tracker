@@ -106,3 +106,30 @@ test('showModal failures never grant permission', async () => {
     false,
   );
 });
+
+test('saving is offered only when requested and is distinct from confirming', async () => {
+  const { dialog, fields, root } = fixture();
+  fields.set('confirmSave', { textContent: '', hidden: true });
+  const opts = {
+    title: 'Save?',
+    message: 'Edits',
+    confirmLabel: 'Discard',
+    cancelLabel: 'Keep editing',
+    danger: true,
+  };
+  let pending = showConfirm({ ...opts, saveLabel: 'Save' }, root);
+  assert.equal(fields.get('confirmSave').hidden, false);
+  assert.equal(
+    fields.get('confirmAccept').classList.classes.has('btn-danger-solid'),
+    false,
+  );
+  dialog.close('save');
+  assert.equal(await pending, 'save');
+  pending = showConfirm({ ...opts, saveLabel: 'Save' }, root);
+  dialog.close('confirm');
+  assert.equal(await pending, true);
+  pending = showConfirm(opts, root);
+  assert.equal(fields.get('confirmSave').hidden, true);
+  dialog.close('save');
+  assert.equal(await pending, false);
+});

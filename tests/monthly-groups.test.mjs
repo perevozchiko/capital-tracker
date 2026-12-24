@@ -98,6 +98,9 @@ function setup(active) {
     'document',
     'updateBalanceDifference',
     'groupVisibilityButtons',
+    'helpNote',
+    'guideNextButton',
+    'updateMonthDraft',
     fn + '\nreturn renderMonthly;',
   )(
     state,
@@ -117,6 +120,9 @@ function setup(active) {
     { documentElement: { dataset: {} }, querySelectorAll: () => [] },
     () => {},
     () => '',
+    () => '',
+    () => '',
+    () => {},
   );
   return { state, content, calls, render, data };
 }

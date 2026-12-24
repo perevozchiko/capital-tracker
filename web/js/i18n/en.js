@@ -10,6 +10,17 @@ export default {
   fxMultipleQuotes:
     'Different saved quotes within a month appear at the same date.',
   fxBase: 'Base currency: EUR · 1 EUR = 1 EUR',
+  guideTitle: 'Close month',
+  guideStart: 'Close {month}',
+  guideReopen: 'Review {month}',
+  guideBalances: 'Balances and rates',
+  guideReview: 'Review',
+  guideEdit: 'Edit',
+  guideExit: 'Exit',
+  guideFinish: 'Finish',
+  guideComplete: 'Everything is recorded',
+  guideIncomplete: 'Some sections still need saving',
+  guideNotLocked: 'Closing a month does not lock it. You can edit it later.',
   reviewSaved: 'Saved',
   reviewNeeded: 'Needs saving',
   monthReviewHelp:
@@ -63,8 +74,6 @@ export default {
   recurringExpenseSharedRatesHelp:
     'One exchange rate per currency for all recurring expense entries in this month.',
   addRecurringExpense: 'Add recurring expense',
-  recurringExpenseAddHelp:
-    'Enter a name, amount and currency to add a recurring expense for the selected month.',
   recurringExpenseListEmpty: 'No recurring expenses added for this month yet.',
   removeRecurringExpense: 'Remove recurring expense',
   editRecurringExpense: 'Edit recurring expense',
@@ -84,7 +93,7 @@ export default {
   recurringExpenseEmpty:
     'Save monthly recurring expenses to see how they change in EUR.',
   recurringExpenseHelp:
-    'New months start with the last saved list. Add, edit or remove entries and save this month. Earlier months stay unchanged.',
+    'New months start with the last saved list. Click an amount to change it, or ✎ to change the name too, and save this month. Earlier months stay unchanged.',
   saveRecurringExpense: 'Save recurring expense',
   deleteRecurringExpense: 'Delete recurring expense',
   confirmDeleteRecurringExpense:
@@ -98,8 +107,6 @@ export default {
   expenseSharedRatesHelp:
     'One exchange rate per currency for all expense entries in this month.',
   addExpense: 'Add expense',
-  expenseAddHelp:
-    'Enter a name, amount and currency to add an expense for the selected month.',
   expenseListEmpty: 'No expenses added for this month yet.',
   removeExpense: 'Remove expense',
   expenseName: 'Name',
@@ -111,7 +118,7 @@ export default {
   expenseHistory: 'Expense history in EUR',
   expenseEmpty: 'Save monthly expenses to see how they change in EUR.',
   expenseHelp:
-    'Edit an expense name or amount and save the month to keep your changes. Other months stay unchanged. Each exchange rate applies to all expenses in that currency.',
+    'Click an amount to change it, or ✎ to change the name too. Save expense to keep your changes; other months stay unchanged.',
   saveExpense: 'Save expense',
   deleteExpense: 'Delete expense',
   confirmDeleteExpense:
@@ -132,9 +139,10 @@ export default {
   incomeSharedRatesHelp:
     'One exchange rate per currency for all income entries in this month.',
   addIncome: 'Add income',
-  incomeAddHelp:
-    'Enter a name, amount and currency to add income for the selected month.',
   incomeListEmpty: 'No income added for this month yet.',
+  copyIncome: 'Copy from {month}',
+  incomeCopied:
+    'Copied from {month}. Check the amounts and rates, then save income.',
   removeIncome: 'Remove income',
   incomeName: 'Name',
   incomeNamePlaceholder: 'e.g. Salary or insurance refund',
@@ -145,7 +153,7 @@ export default {
   incomeHistory: 'Income history in EUR',
   incomeEmpty: 'Save monthly income to see how it changes in EUR.',
   incomeHelp:
-    'Edit an income name or amount and save the month to keep your changes. Other months stay unchanged. Each exchange rate applies to all income in that currency.',
+    'Click an amount to change it, or ✎ to change the name too. Save income to keep your changes; other months stay unchanged.',
   saveIncome: 'Save income',
   deleteIncome: 'Delete income',
   confirmDeleteIncome:
@@ -244,9 +252,7 @@ export default {
   updateBalancesHelp:
     'Enter the remaining balances and exchange rates when ready.',
   updateBalances: 'Update balances',
-  familyAccountsProgress: 'Accounts updated',
-  familyAccountsRemaining: 'accounts still need a balance',
-  familyAccountsAll: 'All account balances recorded',
+  familyAccountsProgress: 'Balances entered',
   familyMore: 'More',
   familyHome: 'Home',
   familyMonthly: 'Balances',
@@ -295,13 +301,14 @@ export default {
     'Archiving requires a saved zero balance in the latest recorded month and preserves all history. Enter the first month the account should be excluded from totals.',
   restoreWarning:
     'Restoration creates a new active period and never rewrites past months.',
-  discardChanges: 'Discard unsaved changes?',
+  unsavedTitle: 'Save your changes?',
+  saveAndContinue: 'Save and continue',
   discard: 'Discard changes',
   keepEditing: 'Keep editing',
   deleteAccountTitle: 'Delete account?',
   confirmDelete:
     'Delete this account? Only accounts without recorded balances can be deleted.',
-  unsaved: 'You have unsaved edits. Discard them?',
+  unsaved: 'This screen has edits that are not saved yet.',
   monthEditor: 'Monthly balance editor',
   balance: 'Balance',
   rates: 'Exchange rates',
@@ -314,6 +321,17 @@ export default {
   currentBalance: 'This month',
   balanceDifference: 'Change',
   usePrevious: 'Use previous',
+  fillPrevious: 'Fill empty with last month',
+  previousFilled:
+    'Filled from {month}: {count}. Check the amounts, then save the month.',
+  toggleSign: 'Change sign',
+  balancesKeyboardHelp:
+    'Press Enter or the arrow keys to move between accounts and = in an empty field to repeat last month. Click last month’s amount to copy it. You can type a sum such as 1200+350 or paste an amount from your bank.',
+  ratesNotNeeded: 'All accounts are in EUR, so no rates are needed.',
+  draftTotal: 'Total',
+  draftTotalUnsaved: 'Total · not saved',
+  howItWorks: 'How it works',
+  editAmount: 'Edit amount',
   savedIncomplete: 'Partial month saved. You can fill in the rest later.',
   saveMonth: 'Save month',
   saved: 'Month saved.',
@@ -344,7 +362,7 @@ export default {
   changeUnavailable:
     'Change is available when both consecutive months are complete.',
   invalidAmount:
-    'Enter an amount with up to two decimal places. Use spaces for thousands and . or , for decimals.',
+    'Enter an amount with up to two decimal places, such as 1 234.56, or a sum such as 1200+350.',
   invalidRate:
     'Enter a positive exchange rate with up to eight decimal places.',
   ambiguous:

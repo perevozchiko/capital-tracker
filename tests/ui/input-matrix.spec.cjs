@@ -60,7 +60,9 @@ for (const input of [
   'NaN',
   '1e3',
   '1.001',
-  '1,000.00',
+  '1,000',
+  '$100',
+  '10+',
   '--1',
   '1 23',
   '90000000000000.01',
@@ -87,6 +89,29 @@ for (const input of [
     await page.locator('[data-balance="1"]').fill('0');
     await page.locator('[data-action="saveMonth"]').click();
     await expect(page.locator('.status-block')).toContainText('€0.00');
+  });
+}
+for (const [input, settled, minor] of [
+  ['1,234.56', '1234.56', '123456'],
+  ['1.234,56 €', '1234.56', '123456'],
+  ['1200+350,50', '1550.50', '155050'],
+  ['100-250', '-150.00', '-15000'],
+]) {
+  test(`pasted amount or sum ${input} is shown as the amount it saves`, async ({
+    page,
+    app,
+  }) => {
+    await editor(page, app);
+    const balance = page.locator('[data-balance="1"]');
+    await balance.fill(input);
+    await balance.blur();
+    await expect(balance).toHaveValue(settled);
+    await page.locator('[data-action="saveMonth"]').click();
+    await expect(page.locator('.status-block')).toContainText('Complete');
+    const stored = await (
+      await page.request.get(app + '/api/months/2025-01')
+    ).json();
+    expect(stored.balances[0].amount_minor).toBe(minor);
   });
 }
 for (const [input, normalized] of [

@@ -1,6 +1,7 @@
 // In-app replacement for native confirm() with accessible, styled HTML <dialog>.
+// Resolves to true or false, or to 'save' when the optional third button is used.
 export function showConfirm(
-  { title, message, confirmLabel, cancelLabel, danger = false },
+  { title, message, confirmLabel, cancelLabel, saveLabel = '', danger = false },
   root = document,
 ) {
   const dialog = root.getElementById('confirmDialog');
@@ -12,7 +13,15 @@ export function showConfirm(
   root.getElementById('confirmCancel').textContent = cancelLabel;
   const accept = root.getElementById('confirmAccept');
   accept.textContent = confirmLabel;
-  accept.classList.toggle('btn-danger-solid', danger);
+  // Saving is the main action when it is offered; discarding steps back.
+  accept.classList.toggle('btn-primary', !saveLabel);
+  accept.classList.toggle('btn-danger', !!saveLabel);
+  accept.classList.toggle('btn-danger-solid', danger && !saveLabel);
+  const save = root.getElementById('confirmSave');
+  if (save) {
+    save.hidden = !saveLabel;
+    save.textContent = saveLabel;
+  }
   dialog.classList.toggle('is-danger', danger);
   dialog.returnValue = 'cancel';
 
@@ -22,7 +31,11 @@ export function showConfirm(
     };
     const onClose = () => {
       dialog.removeEventListener('click', onBackdrop);
-      resolve(dialog.returnValue === 'confirm');
+      resolve(
+        saveLabel && dialog.returnValue === 'save'
+          ? 'save'
+          : dialog.returnValue === 'confirm',
+      );
     };
     dialog.addEventListener('close', onClose, { once: true });
     dialog.addEventListener('click', onBackdrop);

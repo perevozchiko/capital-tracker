@@ -9,10 +9,11 @@ The Playwright suite runs the compiled application in Chromium against a fresh t
 | `app.spec.cjs` | 31 | Account/group CRUD, confirmations, history protection, themes, monthly changes, rate loading and persistence, save/load races, import/export and a real external rate request |
 | `groups-collapse.spec.cjs` | 16 | Individual groups and bulk collapse/expand on both screens; mixed/empty states; idempotency; shared state; reload/restart; renaming; preserving unsaved balances and rates |
 | `groups-drag.spec.cjs` | 30 | Group ordering in both directions; ordering accounts before/after other accounts; populated, empty and collapsed destination groups; Ungrouped; Archive confirmation/cancellation; invalid virtual destinations; server error/retry; scrolling during a drag |
-| `input-matrix.spec.cjs` | 52 | All five currencies, zero/debt, comma/grouped input, positive/negative amount boundaries, exact persistence after server restart, valid FX boundaries/eight-decimal precision and rejection of invalid values without overwriting history |
+| `faster-entry.spec.cjs` | 10 | Keyboard entry, repeating last month, live draft totals, saving before leaving, entries typed but not added, copying income, in-place amounts and the month-end walk-through at 320 and 1280 pixels |
+| `input-matrix.spec.cjs` | 58 | All five currencies, zero/debt, comma/grouped input, positive/negative amount boundaries, exact persistence after server restart, valid FX boundaries/eight-decimal precision rejection of invalid values without overwriting history, pasted bank formats and sums |
 | `long-journeys.spec.cjs` | 5 | Multiple months across a year boundary, group/account reordering, collapse, server restart, export, full deletion, import, exact financial recovery; archive/inactive month/restore/history; bulk controls at 360, 390 and 768 pixels |
 | `mobile-layout.spec.cjs` | 40 | 10 million in all five currencies at 320, 360, 390 and 430 pixels plus 844/932-pixel landscape; negative values and cents; Dashboard, Accounts, balances and history; numeric clipping, overlap and horizontal overflow; screenshots |
-| **Total** | **174** | One external-provider scenario is opt-in; enable it for the full run below |
+| **Total** | **190** | One external-provider scenario is opt-in; enable it for the full run below |
 
 Each scenario can contain many assertions. Counts describe concrete paths through the application, not all possible combinations of user input and external failures.
 

@@ -91,7 +91,6 @@ async function renderDashboard() {
   ];
   const completed = sections.filter((section) => section.saved).length;
   const allComplete = completed === sections.length;
-  const nextSection = sections.find((section) => !section.saved) || sections[0];
 
   $('#pageContent').innerHTML = `
     ${d.accounts.length === 0 ? emptyStart() : ''}
@@ -119,6 +118,7 @@ async function renderDashboard() {
       <div class="panel-heading"><h2>${allComplete ? t('monthComplete') : t('monthIncomplete')}</h2><span class="pill ${allComplete ? 'good' : 'bad'}">${t('reviewProgress').replace('{count}', completed)}</span></div>
       <p class="subtle">${t(allComplete ? 'monthReviewedHelp' : 'monthReviewHelp')}</p>
       <div class="month-review-sections">${sections.map((section) => `<button type="button" class="month-review-item" data-page="${section.page}"><span class="review-indicator ${section.saved ? 'positive' : 'neutral'}" aria-hidden="true"></span><span>${t(section.label)}</span><span class="pill ${section.saved ? 'good' : 'bad'}">${t(section.saved ? 'reviewSaved' : 'reviewNeeded')}</span></button>`).join('')}</div>
+      <button class="btn btn-primary month-review-action" type="button" data-action="startGuide">${t(allComplete ? 'guideReopen' : 'guideStart').replace('{month}', escapeHTML(monthLabel(state.month)))} →</button>
     </section>
     <section class="card panel family-history">
       <div class="panel-heading"><h2>${t('familyHistory')}</h2><span class="subtle">${t('balanceTrend')}</span></div>
@@ -131,12 +131,7 @@ async function renderDashboard() {
       <div class="family-group-grid">${groupCards}</div>
     </section>`
         : ''
-    }
-    <section class="family-next-step">
-      <div><strong>${allComplete ? t('monthComplete') : t('monthIncomplete')}</strong>
-        <p class="subtle">${t(allComplete ? 'monthReviewedHelp' : 'monthReviewHelp')}</p></div>
-      <button class="btn btn-primary" type="button" data-page="${nextSection.page}">${t(nextSection.label)} →</button>
-    </section>`;
+    }`;
 }
 
 function flowCard(flow) {

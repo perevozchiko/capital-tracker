@@ -149,7 +149,7 @@ for (const width of [320, 390, 768, 1440]) {
 
     await card(page, 'recurringExpenses').click();
     await expect(
-      page.getByText('Copied from 2026-10.', { exact: false }),
+      page.getByText('Copied from October 2026.', { exact: false }),
     ).toBeVisible();
     await page.locator('#recurringExpenseForm [type="submit"]').click();
     await expect(page.locator('#toast')).toHaveText('Recurring expense saved.');

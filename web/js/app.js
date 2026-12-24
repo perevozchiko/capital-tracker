@@ -10,17 +10,28 @@ import {
 import { state, currentMonth } from './state.js';
 import { api, request } from './api.js';
 import { t } from './messages.js';
+import { escapeHTML, monthLabel, nextMonth, moneyHTML } from './format.js';
 import {
-  escapeHTML,
-  monthLabel,
-  nextMonth,
-  moneyHTML,
-  minorToInput,
-} from './format.js';
-import { $, notify, themeApply, toggleAmountVisibility } from './ui.js';
+  $,
+  amountInputs,
+  hasUnsavedChanges,
+  maskAmountInput,
+  notify,
+  themeApply,
+  toggleAmountVisibility,
+} from './ui.js';
+import { settleAmount } from './amount-input.js';
 import { showConfirm } from './dialogs.js';
 import { navigate, setMonth, render, refresh, mutation } from './router.js';
-import { updateBalanceDifference } from './monthly.js';
+import {
+  balanceChanged,
+  balanceKey,
+  copyPrevious,
+  fillPrevious,
+  toggleSign,
+  updateMonthDraft,
+} from './monthly.js';
+import { startGuide, guideNext, exitGuide } from './guide-actions.js';
 import {
   exportJSON,
   exportCSV,
@@ -54,6 +65,8 @@ import {
   addIncomeRow,
   removeIncomeRow,
   editIncomeRow,
+  editIncomeAmount,
+  copyIncome,
 } from './incomes.js';
 
 import {
@@ -63,6 +76,7 @@ import {
   addExpenseRow,
   removeExpenseRow,
   editExpenseRow,
+  editExpenseAmount,
 } from './expenses.js';
 import {
   saveRecurringExpense,
@@ -71,6 +85,7 @@ import {
   addRecurringExpenseRow,
   removeRecurringExpenseRow,
   editRecurringExpenseRow,
+  editRecurringExpenseAmount,
 } from './recurring-expenses.js';
 
 bindAccountDragAndDrop();
@@ -84,7 +99,7 @@ window
     if (state.settings.theme === 'system') themeApply();
   });
 window.addEventListener('beforeunload', (e) => {
-  if (state.dirty) {
+  if (hasUnsavedChanges()) {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -135,15 +150,25 @@ document.addEventListener('click', async (e) => {
     else if (action === 'importJSON') $('#jsonFileInput')?.click();
     else if (action === 'clearAllData') await clearAllData();
     else if (action === 'copyPrevious') {
-      const input = document.querySelector(`[data-balance="${id}"]`);
-      if (!input || input.dataset.previousMinor === '') return;
-      input.value = minorToInput(input.dataset.previousMinor);
-      input.classList.remove('invalid');
-      input.removeAttribute('aria-invalid');
-      state.dirty = true;
-      updateBalanceDifference(input);
-      input.focus();
-    } else if (action === 'loadRates') await loadRates(node);
+      copyPrevious(document.querySelector(`[data-balance="${id}"]`));
+    } else if (action === 'fillPrevious') {
+      const count = fillPrevious();
+      notify(
+        t('previousFilled')
+          .replace('{count}', count)
+          .replace('{month}', monthLabel(nextMonth(state.month, -1))),
+      );
+    } else if (action === 'toggleSign')
+      toggleSign(document.querySelector(`[data-balance="${id}"]`));
+    else if (action === 'startGuide') await startGuide();
+    else if (action === 'guideNext') await guideNext(node);
+    else if (action === 'guideExit') await exitGuide();
+    else if (action === 'copyIncome') copyIncome();
+    else if (action === 'editIncomeAmount') editIncomeAmount(node);
+    else if (action === 'editExpenseAmount') editExpenseAmount(node);
+    else if (action === 'editRecurringExpenseAmount')
+      editRecurringExpenseAmount(node);
+    else if (action === 'loadRates') await loadRates(node);
     else if (action === 'editIncomeRow') editIncomeRow(node);
     else if (action === 'editExpenseRow') editExpenseRow(node);
     else if (action === 'editRecurringExpenseRow')
@@ -267,10 +292,33 @@ document.addEventListener('input', (e) => {
     state.dirty = true;
     e.target.classList.remove('invalid');
     e.target.removeAttribute('aria-invalid');
-    if (e.target.matches('[data-balance]')) updateBalanceDifference(e.target);
+    if (e.target.matches('[data-balance]')) balanceChanged(e.target);
+    if (e.target.matches('[data-balance],[data-rate]')) updateMonthDraft();
   }
 });
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('[data-balance],[data-rate]')) balanceKey(e);
+});
+// Hidden amounts: show digits only in the field being edited.
+for (const type of ['focusin', 'focusout'])
+  document.addEventListener(type, (e) => {
+    if (!e.target.matches?.(amountInputs)) return;
+    if (type === 'focusin') e.target.type = 'text';
+    // While focusout runs, the field may still count as the active element.
+    else queueMicrotask(() => maskAmountInput(e.target));
+  });
+// Keep the phone keyboard open while a balance changes sign.
+document.addEventListener('mousedown', (e) => {
+  if (e.target.closest('.balance-sign')) e.preventDefault();
+});
 document.addEventListener('change', async (e) => {
+  if (e.target.matches(amountInputs)) {
+    settleAmount(
+      e.target,
+      e.target.dataset.currency || e.target.form?.elements.currency.value,
+    );
+    return;
+  }
   if (e.target.id === 'jsonFileInput') {
     const file = e.target.files?.[0];
     e.target.value = '';

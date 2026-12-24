@@ -1,14 +1,34 @@
 import { captureView, state } from './state.js';
 import { api, request } from './api.js';
 import { t } from './messages.js';
-import { escapeHTML, moneyHTML, parseMoney, parseRate } from './format.js';
-import { $, notify, applyAmountVisibility } from './ui.js';
+import { escapeHTML, monthLabel, moneyHTML, parseRate } from './format.js';
+import { $, notify, applyAmountVisibility, helpNote } from './ui.js';
 import { chart } from './chart.js';
 import { showConfirm } from './dialogs.js';
-import { editEntry } from './entry-editor.js';
+import {
+  addPendingEntry,
+  amountCell,
+  editAmount,
+  editEntry,
+  entrySaver,
+  focusInvalidRate,
+  readNewEntry,
+} from './entry-editor.js';
+import { guideNextButton } from './guide.js';
 import { incomeTotal } from './income-math.js';
 
 let monthRates = new Map();
+
+// One rate per currency; entries that disagree leave the field empty.
+function sharedRates(entries) {
+  const rates = new Map();
+  for (const { currency, rate } of entries)
+    rates.set(
+      currency,
+      rates.has(currency) && rates.get(currency) !== rate ? '' : rate,
+    );
+  return rates;
+}
 
 function syncIncomeRates() {
   const container = $('#incomeRateFields');
@@ -37,9 +57,8 @@ function syncIncomeRates() {
 function incomeRow(entry) {
   return `<div class="account-row income-list-row" data-income-row data-name="${escapeHTML(entry.name)}" data-currency="${escapeHTML(entry.currency)}" data-amount-minor="${escapeHTML(entry.amount_minor)}">
     <div class="account-main income-list-main"><strong data-income-name>${escapeHTML(entry.name)}</strong><span class="currency-tag">${escapeHTML(entry.currency)}</span></div>
-    <div class="account-balance"><strong data-income-amount>${moneyHTML(entry.amount_minor, entry.currency)}</strong><small>${t('incomeAmount')}</small></div>
-    <div class="account-balance"><strong data-income-eur>—</strong><small>${t('totalEUR')}</small></div>
-    <div class="income-row-actions"><button class="btn btn-icon" type="button" data-action="editIncomeRow" aria-label="${t('editIncome')}" title="${t('editIncome')}">✎</button><button class="btn btn-icon" type="button" data-action="removeIncomeRow" aria-label="${t('removeIncome')}">×</button></div>
+    ${amountCell(entry, 'income')}
+    <div class="entry-actions"><button class="btn btn-icon" type="button" data-action="editIncomeRow" aria-label="${t('editIncome')}" title="${t('editIncome')}">✎</button><button class="btn btn-icon" type="button" data-action="removeIncomeRow" aria-label="${t('removeIncome')}">×</button></div>
   </div>`;
 }
 
@@ -49,24 +68,19 @@ async function renderIncomes() {
   if (!isCurrentView()) return;
   state.incomeHistory = history;
   const month = state.incomeHistory.find((m) => m.month === state.month);
-  monthRates = new Map();
-  for (const entry of month?.entries || []) {
-    const previous = monthRates.get(entry.currency);
-    monthRates.set(
-      entry.currency,
-      previous == null || previous === entry.rate ? entry.rate : '',
-    );
-  }
+  monthRates = sharedRates(month?.entries || []);
+  const source = copySource();
   $('#pageContent').innerHTML =
-    `<section class="card panel"><h2>${t('addIncome')}</h2><p class="caption">${t('incomeAddHelp')}</p><form id="addIncomeForm" class="form-row">
+    `<section class="card panel"><h2>${t('addIncome')}</h2><form id="addIncomeForm" class="form-row">
  <div class="field"><label for="incomeName">${t('incomeName')}</label><input id="incomeName" name="name" maxlength="100" required placeholder="${t('incomeNamePlaceholder')}"></div>
  <div class="field"><label for="incomeAmount">${t('incomeAmount')}</label><input id="incomeAmount" name="amount" data-income type="text" inputmode="decimal" autocomplete="off" required></div>
  <div class="field"><label for="incomeCurrency">${t('currency')}</label><select id="incomeCurrency" name="currency">${state.currencies.map((c) => `<option ${c === 'EUR' ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
  <button class="btn btn-primary" type="submit">${t('addIncome')}</button></form></section>
- <section class="card panel"><div class="panel-heading"><h2>${t('incomeEditor')}</h2></div><p class="subtle">${t('incomeHelp')}</p><form id="incomeForm"><p id="incomeListEmpty" class="caption" ${month?.entries?.length ? 'hidden' : ''}>${t('incomeListEmpty')}</p><div class="income-fields">${(month?.entries || []).map(incomeRow).join('')}</div><aside id="incomeRates" class="income-rates" hidden><h3>${t('rates')}</h3><p class="subtle">${t('incomeSharedRatesHelp')}</p><div id="incomeRateFields" class="income-rate-fields"></div><button class="btn" type="button" data-action="loadIncomeRates">${t('loadRates')}</button><p id="incomeRateStatus" class="subtle" role="status"></p></aside><div class="income-total"><span>${t('monthlyIncomeTotal')}</span><strong id="incomeTotal">${moneyHTML(month?.total_eur_minor || '0')}</strong></div><div class="income-actions"><button class="btn btn-primary" type="submit">${t('saveIncome')}</button><button class="btn btn-danger" type="button" data-action="deleteIncome" ${month ? '' : 'disabled'}>${t('deleteIncome')}</button></div></form></section><section class="card panel"><div class="panel-heading"><h2>${t('incomeHistory')}</h2></div>${chart(state.incomeHistory, 'income')}</section>`;
+ <section class="card panel"><div class="panel-heading"><h2>${t('incomeEditor')}</h2></div>${helpNote(t('incomeHelp'), t('incomeSharedRatesHelp'))}<form id="incomeForm"><div id="incomeListEmpty" class="list-empty" ${month?.entries?.length ? 'hidden' : ''}><p>${t('incomeListEmpty')}</p>${source ? `<button type="button" class="btn btn-small" data-action="copyIncome">${t('copyIncome').replace('{month}', escapeHTML(monthLabel(source.month)))}</button>` : ''}</div><div class="income-fields">${(month?.entries || []).map(incomeRow).join('')}</div><aside id="incomeRates" class="income-rates" hidden><h3>${t('rates')}</h3><div id="incomeRateFields" class="income-rate-fields"></div><button class="btn" type="button" data-action="loadIncomeRates">${t('loadRates')}</button><p id="incomeRateStatus" class="subtle" role="status"></p></aside><div class="save-bar"><div class="income-total"><span>${t('monthlyIncomeTotal')}</span><strong id="incomeTotal">${moneyHTML(month?.total_eur_minor || '0')}</strong></div><div class="save-bar-actions"><button class="btn btn-primary save-only" type="submit">${t('saveIncome')}</button>${guideNextButton()}</div></div><div class="delete-row"><button class="btn btn-small btn-danger" type="button" data-action="deleteIncome" ${month ? '' : 'disabled'}>${t('deleteIncome')}</button></div></form></section><section class="card panel"><div class="panel-heading"><h2>${t('incomeHistory')}</h2></div>${chart(state.incomeHistory, 'income')}</section>`;
   syncIncomeRates();
   updateIncomeTotals();
   applyAmountVisibility();
+  state.saver = entrySaver('#incomeForm', saveIncome);
 }
 
 function readRow(row) {
@@ -109,18 +123,10 @@ function updateIncomeTotals() {
 }
 
 function addIncomeRow(form) {
-  const name = form.elements.name.value.trim();
-  if (!name) throw new Error(t('field_name'));
-  const amount = parseMoney(form.elements.amount.value);
-  if (amount == null || BigInt(amount) < 0n)
-    throw new Error(t('incomeNonnegative'));
+  const entry = readNewEntry(form, 'income');
   $('#incomeForm .income-fields').insertAdjacentHTML(
     'beforeend',
-    incomeRow({
-      name,
-      amount_minor: amount,
-      currency: form.elements.currency.value,
-    }),
+    incomeRow(entry),
   );
   $('#incomeListEmpty').hidden = true;
   state.dirty = true;
@@ -132,6 +138,34 @@ function addIncomeRow(form) {
 }
 function editIncomeRow(button) {
   editEntry(button, 'income', updateIncomeTotals);
+}
+
+function editIncomeAmount(button) {
+  editAmount(button, 'income', updateIncomeTotals);
+}
+
+// The latest earlier month with income, offered while this month is empty.
+function copySource() {
+  return state.incomeHistory
+    .filter((m) => m.month < state.month && m.entries.length)
+    .sort((a, b) => (a.month < b.month ? -1 : 1))
+    .at(-1);
+}
+
+// Fills the draft only: nothing is stored until Save income is pressed.
+function copyIncome() {
+  const source = copySource();
+  if (!source || $('#incomeForm [data-income-row]')) return;
+  monthRates = sharedRates(source.entries);
+  $('#incomeForm .income-fields').innerHTML = source.entries
+    .map(incomeRow)
+    .join('');
+  $('#incomeListEmpty').hidden = true;
+  state.dirty = true;
+  syncIncomeRates();
+  updateIncomeTotals();
+  applyAmountVisibility();
+  notify(t('incomeCopied').replace('{month}', monthLabel(source.month)));
 }
 
 function removeIncomeRow(button) {
@@ -147,6 +181,7 @@ document.addEventListener('input', (event) => {
 });
 
 async function saveIncome(form) {
+  if (!addPendingEntry($('#addIncomeForm'), addIncomeRow)) return false;
   const isCurrentView = captureView();
   const entries = [];
   for (const row of form.querySelectorAll('[data-income-row]')) {
@@ -156,7 +191,8 @@ async function saveIncome(form) {
       entries.push(entry);
     } catch (error) {
       notify(error.message, true);
-      return;
+      focusInvalidRate($('#incomeRateFields'));
+      return false;
     }
   }
   const buttons = [
@@ -170,10 +206,11 @@ async function saveIncome(form) {
   addForm.inert = true;
   try {
     await request('/incomes/' + state.month, 'PUT', { entries });
-    if (!isCurrentView()) return;
+    if (!isCurrentView()) return false;
     state.dirty = false;
     await renderIncomes();
     notify(t('incomeSaved'));
+    return true;
   } finally {
     form.inert = false;
     addForm.inert = false;
@@ -245,4 +282,6 @@ export {
   addIncomeRow,
   removeIncomeRow,
   editIncomeRow,
+  editIncomeAmount,
+  copyIncome,
 };

@@ -37,7 +37,7 @@ for (const width of [320, 1280]) {
     await setMonth(page, '2026-11');
     await expect(rows).toHaveCount(2);
     await expect(
-      page.getByText('Copied from 2026-10.', { exact: false }),
+      page.getByText('Copied from October 2026.', { exact: false }),
     ).toBeVisible();
     await rows
       .last()
@@ -283,6 +283,6 @@ test('JSON export, clear and import restore recurring entries and empty months',
   await recurringMonth(page, '2026-12');
   await expect(recurringRows(page)).toHaveCount(0);
   await expect(
-    page.getByText('Copied from 2026-11.', { exact: false }),
+    page.getByText('Copied from November 2026.', { exact: false }),
   ).toBeVisible();
 });

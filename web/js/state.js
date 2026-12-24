@@ -20,6 +20,10 @@ const state = {
   monthData: null,
   dashboard: null,
   dirty: false,
+  // Saves the open editor and reports success; set by each editing screen.
+  saver: null,
+  // The guided month-end walk-through is open.
+  guide: false,
   selectedAccount: null,
 };
 const collapsedGroups = new Set(
