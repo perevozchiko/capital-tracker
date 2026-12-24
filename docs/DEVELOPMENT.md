@@ -4,7 +4,7 @@
 
 ## Build and run
 
-Install Go and build (Go 1.27.4 or later; GitHub Actions uses Go 1.27.4). The module requires this patched minimum version and Go automatically selects it when needed:
+Install Go and build (Go 1.27.5 or later; GitHub Actions uses Go 1.27.5). The module requires this patched minimum version and Go automatically selects it when needed:
 
 ```sh
 go mod tidy
@@ -66,7 +66,7 @@ The native client lives in `ios/` (see [ios/README.md](../ios/README.md) and [IO
 
 ## Download builds from GitHub Actions
 
-Run all local source checks before committing (requires Go 1.27.4+, Node.js 22+ and Python 3.10+ for the macOS/Linux host updater tests):
+Run all local source checks before committing (requires Go 1.27.5+, Node.js 22+ and Python 3.10+ for the macOS/Linux host updater tests):
 ```sh
 npm ci
 npm run check
