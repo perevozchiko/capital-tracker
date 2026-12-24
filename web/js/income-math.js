@@ -1,10 +1,11 @@
-// Sum exact converted amounts before rounding once to EUR cents.
+// Sum exact converted amounts before rounding once to EUR cents, ties away
+// from zero for positive and negative totals, like the Go finance package.
 export function incomeTotal(entries) {
   let numerator = 0n,
     denominator = 1n;
   const gcd = (a, b) => {
     while (b) [a, b] = [b, a % b];
-    return a;
+    return a < 0n ? -a : a;
   };
   for (const entry of entries) {
     const [whole, fraction = ''] = entry.rate.split('.');
@@ -17,5 +18,7 @@ export function incomeTotal(entries) {
     numerator /= factor;
     denominator /= factor;
   }
-  return ((numerator * 2n + denominator) / (denominator * 2n)).toString();
+  const magnitude = numerator < 0n ? -numerator : numerator;
+  const rounded = (magnitude * 2n + denominator) / (denominator * 2n);
+  return (numerator < 0n ? -rounded : rounded).toString();
 }
