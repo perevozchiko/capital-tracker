@@ -161,7 +161,8 @@ web/
   js/*-actions.js      Account, monthly and data-management actions
   js/accounts.js       Accounts page
   js/dashboard.js      Dashboard and table
-  js/chart.js          History charts and period selection
+  js/chart.js          History charts, period selection and the shared chart tooltip
+  js/dashboard-charts.js  Income/expense comparison, capital structure and card sparklines
   js/monthly.js        Monthly balance editor
   js/incomes.js, js/expenses.js, js/entry-editor.js, js/income-math.js
                        Income and major-expense pages and their shared editor

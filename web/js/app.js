@@ -10,7 +10,7 @@ import {
 import { state, currentMonth } from './state.js';
 import { api, request } from './api.js';
 import { t } from './messages.js';
-import { escapeHTML, monthLabel, nextMonth, moneyHTML } from './format.js';
+import { escapeHTML, monthLabel, nextMonth } from './format.js';
 import {
   $,
   amountInputs,
@@ -379,43 +379,6 @@ $('#accountDialog').addEventListener('click', (e) => {
 });
 $('#accountDialog').addEventListener('cancel', (event) => {
   if ($('#editAccountForm').inert) event.preventDefault();
-});
-function pointTooltip(node, event) {
-  const p = (
-    node.dataset.chartSource === 'income'
-      ? state.incomeHistory
-      : node.dataset.chartSource === 'expense'
-        ? state.expenseHistory
-        : node.dataset.chartSource === 'recurringExpense'
-          ? state.recurringExpenseHistory
-          : state.history
-  )[Number(node.dataset.chartIndex)];
-  if (!p) return;
-  const tooltip = $('#chartTooltip');
-  tooltip.innerHTML = `${escapeHTML(monthLabel(p.month))} · ${moneyHTML(p.total_eur_minor)}${node.dataset.chartDecreased === 'true' ? `<br>${t('chartDecrease')}` : ''}`;
-  tooltip.hidden = false;
-  const rect = node.getBoundingClientRect();
-  const clientX = event?.clientX || rect.left + rect.width / 2;
-  const clientY = event?.clientY || rect.top;
-  tooltip.style.left = `${Math.max(8, Math.min(window.innerWidth - 200, clientX - 80))}px`;
-  tooltip.style.top = `${Math.max(8, clientY - 45)}px`;
-}
-document.addEventListener('pointerover', (e) => {
-  const n = e.target.closest('[data-chart-index]');
-  if (n) pointTooltip(n, e);
-});
-document.addEventListener('pointermove', (e) => {
-  const n = e.target.closest('[data-chart-index]');
-  if (n) pointTooltip(n, e);
-});
-document.addEventListener('pointerout', (e) => {
-  if (e.target.closest('[data-chart-index]')) $('#chartTooltip').hidden = true;
-});
-document.addEventListener('focusin', (e) => {
-  if (e.target.matches('[data-chart-index]')) pointTooltip(e.target);
-});
-document.addEventListener('focusout', (e) => {
-  if (e.target.matches('[data-chart-index]')) $('#chartTooltip').hidden = true;
 });
 async function boot() {
   try {

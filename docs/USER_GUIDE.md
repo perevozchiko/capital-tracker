@@ -44,11 +44,11 @@ Leaving a screen or switching months with unsaved edits asks what to do: **Save 
 
 ## History charts
 
-Dashboard, Income, Major expenses and Recurring expenses share the same chart controls. Choose **6 months**, **1 year** or **3 years** for the last 6, 12 or 36 calendar months, including the latest recorded month in that chart. **All time** shows the full history and is the default. The date range beside the buttons identifies the displayed period.
+Dashboard, Income, Major expenses and Recurring expenses share the same chart controls. Choose **6 months**, **1 year** or **3 years** for the last 6, 12 or 36 calendar months, including the latest recorded month in that chart. **All time** shows the full history and is the default; phones start with **3 years**. A period never starts before the first record. The date range beside the buttons identifies the displayed period.
 
 Choose **Custom**, set **From month** and **To month**, then click **Apply**. Both months are included; the end month cannot precede the start month. A single month is allowed. A period without complete records displays an empty message rather than zero values.
 
-Each chart remembers its period while the page remains open. Filtering only changes the chart: it does not switch the editor month, save data, or discard unsaved income or expense entries. Hover over a point or focus it with the keyboard to inspect its month and exact EUR amount. The line and shaded area connect all complete recorded points across missing or incomplete calendar months. Gaps retain their calendar spacing without adding data points or saved values for those months. The eye button also hides chart amounts.
+Each chart remembers its period while the page remains open. Filtering only changes the chart: it does not switch the editor month, save data, or discard unsaved income or expense entries. Move the pointer over a chart, tap it, or focus a month with the keyboard to see the month, its exact EUR amount and the change since the previous recorded month. Income and expenses are drawn as monthly columns that start at zero. The balance is a line: it and its shaded area connect all complete recorded points across missing or incomplete calendar months. Gaps retain their calendar spacing without adding data points or saved values for those months. The eye button also hides chart amounts.
 
 ## Account groups
 
@@ -135,7 +135,7 @@ The canonical supported currency list is defined in `internal/finance/finance.go
 
 Open **Income** and choose a month. In the **Add income** form at the top, enter a name (for example, Salary or Insurance refund), amount and currency, then click **Add income** or press Enter. The payment appears in the monthly income list below and the form resets for the next payment. Click **Save income** after adding entries and setting any required exchange rates to keep the month. Multiple payments can use the same currency. Set one exchange rate per currency in the separate **Exchange rates** block below the income list (**1 EUR = …**). It applies to every payment in that currency for the selected month. The block shows only currencies currently used in the list and is hidden for EUR-only income. Each entry shows its EUR equivalent and the total at the bottom updates as you type. Use the × button to remove a row. Rates can be entered manually or loaded with **Load latest exchange rates**, then saved with **Save income**. Click an amount to change it in place: Enter keeps it and opens the next one, Escape cancels. Use the pencil button to edit a payment’s name and amount together, then confirm and click **Save income**. An entry still waiting in the **Add income** form is included when you save. If the month has no income yet, **Copy from …** fills the list with the latest earlier month, including its rates, as a draft to check and save. These changes apply only to the selected month; earlier and later months stay unchanged. Cancel or Escape closes the editor without changing the entry. To change currency, remove the entry with × and add it again. Shared exchange rates remain editable.
 
-The chart shows monthly income totals converted to EUR, connecting recorded points across missing months. **Delete income** removes only the selected month's income notes after confirmation. Income notes do not change accounts, capital snapshots, or their exchange rates; deleting a capital month does not remove income notes. JSON export/import and full data deletion include income notes.
+The chart shows one column per saved month with its income total converted to EUR; unsaved months stay empty. **Delete income** removes only the selected month's income notes after confirmation. Income notes do not change accounts, capital snapshots, or their exchange rates; deleting a capital month does not remove income notes. JSON export/import and full data deletion include income notes.
 
 ## Major expenses
 
@@ -166,7 +166,11 @@ CSV is a single flat table, so it repeats the saved monthly rate beside each bal
 
 ## Monthly review and FX Rates
 
-The dashboard shows income, major expenses and recurring expenses in EUR, with comparisons against the previous calendar month. A missing month is shown as unsaved; a saved empty list is shown as zero. A percentage is unavailable when the previous total is zero. Click a summary card to open its editor for the selected month.
+The dashboard shows income, major expenses and recurring expenses in EUR, with comparisons against the previous calendar month. A missing month is shown as unsaved; a saved empty list is shown as zero. A percentage is unavailable when the previous total is zero. Click a summary card to open its editor for the selected month. The small columns in a card show the twelve months that end with the selected one.
+
+**Income and expenses by month** places income beside recurring and major expenses for the same twelve months. The totals and **Difference** count only saved sections: an unsaved section is unknown, not zero, and the note under the chart states how many months have all three. Inherited recurring expenses that were never saved for a month are not counted for it. Open **Show as table** to read the exact amounts.
+
+**Money by account group** shows how assets are divided between account groups and, on the same scale, how large debts are. A group with a negative subtotal counts as a debt. The bars appear once every group has a complete total for the month.
 
 A month is complete after balances and all three income/expense sections are saved. Save an empty income or expense list to confirm that the section has no entries. Inherited recurring expenses need to be saved for the selected month to count as reviewed. Deleting an income or expense month removes its review marker. Review markers are included in JSON exports and restored with the data.
 
