@@ -37,7 +37,7 @@ test('family dashboard uses actual saved balances, groups and privacy settings',
   await page.locator('#amountVisibility').click();
   await expect(page.locator('.family-group-value .money-text')).toBeVisible();
   await expect(page.locator('.family-past .money-text')).toHaveCount(2);
-  await expect(page.locator('.family-next-step')).toContainText(
+  await expect(page.locator('.month-review')).toContainText(
     'Month not yet complete',
   );
 });

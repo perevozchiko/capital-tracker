@@ -24,6 +24,15 @@ const mobileTabs = [
   ['incomes', 'navIncomes'],
   ['expenses', 'familyExpenses', 'navExpenses'],
 ];
+// Every field that holds a money amount and follows the privacy toggle.
+const amountInputs =
+  '[data-balance],[data-income],[data-expense],[data-recurring-expense]';
+// Safari on macOS and Firefox show a month field as plain "2026-09" text.
+const nativeMonthPicker = (() => {
+  const input = document.createElement('input');
+  input.type = 'month';
+  return input.type === 'month';
+})();
 function notify(message, failed = false) {
   const element = $('#toast');
   element.textContent = message;
@@ -41,21 +50,38 @@ function themeApply() {
     localStorage.setItem('capital-appearance', choice);
   } catch {}
 }
+// A name or amount typed into an "Add" form that was never added to the list.
+const pendingEntryForms = () =>
+  [
+    ...document.querySelectorAll(
+      '#addIncomeForm,#addExpenseForm,#addRecurringExpenseForm',
+    ),
+  ].filter(
+    (form) =>
+      form.elements.name.value.trim() || form.elements.amount.value.trim(),
+  );
+const hasUnsavedChanges = () => state.dirty || pendingEntryForms().length > 0;
 async function confirmClean() {
-  if (!state.dirty) return true;
-  const discard = await showConfirm({
-    title: t('discardChanges'),
+  if (!hasUnsavedChanges()) return true;
+  const choice = await showConfirm({
+    title: t('unsavedTitle'),
     message: t('unsaved'),
     confirmLabel: t('discard'),
     cancelLabel: t('keepEditing'),
+    saveLabel: state.saver ? t('saveAndContinue') : '',
     danger: true,
   });
-  if (!discard) return false;
+  if (choice === 'save') return state.saver();
+  if (!choice) return false;
+  pendingEntryForms().forEach((form) => form.reset());
   state.dirty = false;
   return true;
 }
 function monthControls() {
-  return `<div class="toolbar"><div class="month-switch"><button class="btn btn-icon" type="button" data-action="monthPrev" aria-label="${t('earlier')}">‹</button><label>${escapeHTML(monthLabel(state.month))}</label><button class="btn btn-icon" type="button" data-action="monthNext" aria-label="${t('later')}">›</button></div><button class="btn" type="button" data-action="monthCurrent">${t('currentMonth')}</button><input class="btn month-picker" type="month" value="${state.month}" min="1900-01" max="2200-12" aria-label="${t('goToMonth')}"></div>`;
+  const picker = `<input id="monthPicker" class="btn month-picker" type="month" value="${state.month}" min="1900-01" max="2200-12" aria-label="${t('goToMonth')}">`;
+  // Where the browser draws a real month field, it already shows the month.
+  const label = `<label for="monthPicker"${nativeMonthPicker ? ' class="visually-hidden"' : ''}>${escapeHTML(monthLabel(state.month))}</label>`;
+  return `<div class="toolbar"><div class="month-switch"><button class="btn btn-icon" type="button" data-action="monthPrev" aria-label="${t('earlier')}">‹</button>${label}${nativeMonthPicker ? picker : ''}<button class="btn btn-icon" type="button" data-action="monthNext" aria-label="${t('later')}">›</button></div><button class="btn" type="button" data-action="monthCurrent">${t('currentMonth')}</button>${nativeMonthPicker ? '' : picker}</div>`;
 }
 function statusPill(d) {
   return `<span class="pill ${d.complete ? 'good' : 'bad'}">${d.complete ? t('complete') : t('incomplete')}</span>`;
@@ -94,19 +120,19 @@ function renderNav() {
     );
   });
 }
+// While amounts are hidden, only the field being edited shows its digits.
+function maskAmountInput(input) {
+  const hidden = document.documentElement.dataset.hideAmounts === 'true';
+  const type = hidden && input !== document.activeElement ? 'password' : 'text';
+  if (input.type !== type) input.type = type;
+}
 function applyAmountVisibility() {
   const hidden = document.documentElement.dataset.hideAmounts === 'true';
   const button = $('#amountVisibility');
   button.setAttribute('aria-pressed', String(hidden));
   button.setAttribute('aria-label', t(hidden ? 'showAmounts' : 'hideAmounts'));
   button.title = t(hidden ? 'showAmounts' : 'hideAmounts');
-  document
-    .querySelectorAll(
-      '[data-balance],[data-income],[data-expense],[data-recurring-expense]',
-    )
-    .forEach((input) => {
-      input.type = hidden ? 'password' : 'text';
-    });
+  document.querySelectorAll(amountInputs).forEach(maskAmountInput);
   document.querySelectorAll('[data-chart-index]').forEach((node) => {
     const point = (
       node.dataset.chartSource === 'income'
@@ -145,6 +171,7 @@ function renderHeader() {
     recurringExpenses: 'navRecurringExpenses',
     fxRates: 'navFXRates',
     settings: 'navSettings',
+    closeMonth: 'guideTitle',
   };
   $('#pageHeading').textContent = t(names[state.page]);
   $('#sectionEyebrow').textContent = t('appName');
@@ -155,6 +182,7 @@ function renderHeader() {
     'expenses',
     'recurringExpenses',
     'fxRates',
+    'closeMonth',
   ].includes(state.page)
     ? monthControls()
     : state.page === 'accounts'
@@ -162,6 +190,10 @@ function renderHeader() {
       : '';
   document.documentElement.lang = 'en';
   document.title = `${state.instanceLabel ? `[${state.instanceLabel}] ` : ''}${t(names[state.page])} · Capital Tracker`;
+}
+// Explanations stay available without pushing the fields down the page.
+function helpNote(...paragraphs) {
+  return `<details class="help-note"><summary>${t('howItWorks')}</summary>${paragraphs.map((text) => `<p>${text}</p>`).join('')}</details>`;
 }
 function groupVisibilityButtons() {
   return `<button type="button" class="btn btn-small" data-action="groupCollapseAll">${t('collapseAllGroups')}</button><button type="button" class="btn btn-small" data-action="groupExpandAll">${t('expandAllGroups')}</button>`;
@@ -176,7 +208,11 @@ export {
   themeApply,
   toggleAmountVisibility,
   applyAmountVisibility,
+  maskAmountInput,
+  amountInputs,
+  hasUnsavedChanges,
   confirmClean,
+  helpNote,
   statusPill,
   renderNav,
   renderHeader,

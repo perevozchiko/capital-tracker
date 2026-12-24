@@ -1,7 +1,9 @@
 import { captureView, state } from './state.js';
 import { api, request } from './api.js';
 import { t } from './messages.js';
-import { rateText, parseMoney, parseRate } from './format.js';
+import { rateText, parseRate } from './format.js';
+import { readAmount } from './amount-input.js';
+import { updateMonthDraft } from './monthly.js';
 import { $, notify } from './ui.js';
 import { render, refresh } from './router.js';
 
@@ -38,7 +40,10 @@ async function loadRates(button) {
         count++;
       }
     }
-    if (count) state.dirty = true;
+    if (count) {
+      state.dirty = true;
+      updateMonthDraft();
+    }
     status.textContent = t('ratesLoaded')
       .replace('{date}', result.date)
       .replace('{count}', count);
@@ -49,17 +54,18 @@ async function loadRates(button) {
     if (saveButton?.isConnected) saveButton.disabled = false;
   }
 }
+// Resolves to true only when the month was stored.
 async function saveMonth() {
   const isCurrentView = captureView();
   const inputs = [...document.querySelectorAll('[data-balance],[data-rate]')];
   const balances = [],
     rates = [];
-  let bad = false;
+  let bad = null;
   for (const el of inputs) {
     el.classList.remove('invalid');
     try {
       if (el.dataset.balance) {
-        const v = parseMoney(el.value);
+        const v = readAmount(el.value, el.dataset.currency);
         if (v != null)
           balances.push({
             account_id: Number(el.dataset.balance),
@@ -73,11 +79,16 @@ async function saveMonth() {
     } catch (e) {
       el.classList.add('invalid');
       el.setAttribute('aria-invalid', 'true');
-      notify(e.message, true);
-      bad = true;
+      if (!bad) notify(e.message, true);
+      bad ||= el;
     }
   }
-  if (bad) return;
+  if (bad) {
+    // Take the user to the first problem, even inside a collapsed group.
+    bad.closest('.is-collapsed')?.querySelector('.group-toggle').click();
+    bad.focus();
+    return false;
+  }
   const included = new Set(balances.map((b) => b.account_id));
   const requiredCurrencies = new Set(
     [
@@ -101,14 +112,16 @@ async function saveMonth() {
       balances,
       rates: requiredRates,
     });
-    if (!isCurrentView()) return;
+    if (!isCurrentView()) return false;
     await refresh();
-    if (!isCurrentView()) return;
+    if (!isCurrentView()) return false;
     state.dirty = false;
     await render();
     notify(t(state.monthData?.complete ? 'saved' : 'savedIncomplete'));
+    return true;
   } catch (e) {
     notify(t('endpointError') + ' ' + e.message, true);
+    return false;
   } finally {
     if (isCurrentView()) content.inert = false;
     buttons.forEach((button) => {

@@ -1,5 +1,5 @@
 // Bump CACHE_NAME for every frontend release. API responses are NEVER cached.
-const CACHE_NAME = 'capital-tracker-static-v39-instance-label';
+const CACHE_NAME = 'capital-tracker-static-v40-faster-entry';
 const STATIC = [
   '/',
   '/index.html',
@@ -11,6 +11,9 @@ const STATIC = [
   '/js/router.js',
   '/js/data-actions.js',
   '/js/monthly-actions.js',
+  '/js/amount-input.js',
+  '/js/guide.js',
+  '/js/guide-actions.js',
   '/js/account-actions.js',
   '/js/state.js',
   '/js/messages.js',

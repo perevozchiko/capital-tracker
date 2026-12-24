@@ -85,6 +85,12 @@
           aria-label="Backup preview"
           hidden
         ></aside>
+        <nav
+          id="monthGuide"
+          class="month-guide"
+          aria-label="Close month"
+          hidden
+        ></nav>
         <main id="pageContent" tabindex="-1">
           <div class="empty-loading">Loading…</div>
         </main>
@@ -139,6 +145,13 @@
             value="confirm"
             id="confirmAccept"
             class="btn btn-primary"
+          ></button>
+          <button
+            type="submit"
+            value="save"
+            id="confirmSave"
+            class="btn btn-primary"
+            hidden
           ></button>
         </div>
       </form>

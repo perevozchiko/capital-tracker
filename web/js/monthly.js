@@ -9,10 +9,16 @@ import {
   nextMonth,
   minorToInput,
   rateText,
+  parseRate,
   pluralAccounts,
-  parseMoney,
 } from './format.js';
-import { $, statusPill, groupVisibilityButtons } from './ui.js';
+import { readAmount } from './amount-input.js';
+import { incomeTotal } from './income-math.js';
+import { $, statusPill, groupVisibilityButtons, helpNote } from './ui.js';
+import { guideNextButton } from './guide.js';
+const balanceInputs = (root = document) => [
+  ...root.querySelectorAll('[data-balance]'),
+];
 function updateBalanceDifference(input) {
   const node = document.querySelector(
     `[data-balance-change="${input.dataset.balance}"]`,
@@ -20,7 +26,7 @@ function updateBalanceDifference(input) {
   if (!node) return;
   let current = null;
   try {
-    current = parseMoney(input.value);
+    current = readAmount(input.value, input.dataset.currency);
   } catch {}
   const delta = differenceMinor(current, input.dataset.previousMinor || null);
   const n = delta === null ? null : BigInt(delta);
@@ -37,6 +43,131 @@ function updateBalanceDifference(input) {
     n === null
       ? '—'
       : moneyHTML(delta, input.dataset.currency, n > 0n ? '+' : '');
+}
+// EUR total of the values on screen, or null while something is missing. The
+// saved total always comes from the server; this one only previews the draft.
+function draftTotal(inputs) {
+  const required = new Set((state.monthData?.accounts || []).map((a) => a.id));
+  const entries = [];
+  try {
+    for (const input of inputs) {
+      const { balance, currency } = input.dataset;
+      const amount_minor = readAmount(input.value, currency);
+      if (amount_minor == null) {
+        if (required.has(Number(balance))) return null;
+        continue;
+      }
+      const rate =
+        currency === 'EUR'
+          ? '1'
+          : parseRate($(`[data-rate="${currency}"]`).value);
+      if (!rate) return null;
+      entries.push({ amount_minor, rate });
+    }
+  } catch {
+    return null;
+  }
+  return entries.length ? incomeTotal(entries) : null;
+}
+function updateMonthDraft() {
+  const inputs = balanceInputs();
+  const required = new Set((state.monthData?.accounts || []).map((a) => a.id));
+  const filled = inputs.filter((input) => input.value.trim());
+  // Accounts offered only for backfilling count once they are filled in.
+  const expected = inputs.filter(
+    (input) =>
+      input.value.trim() || required.has(Number(input.dataset.balance)),
+  ).length;
+  const bar = $('#draftProgress');
+  $('#draftCount').textContent = `${filled.length} / ${expected}`;
+  bar.setAttribute('aria-valuemax', expected);
+  bar.setAttribute('aria-valuenow', filled.length);
+  bar.firstElementChild.style.width = `${expected ? Math.round((filled.length / expected) * 100) : 100}%`;
+  const total = draftTotal(inputs);
+  $('#draftTotal').innerHTML = total == null ? '—' : moneyHTML(total);
+  $('#draftTotalLabel').textContent = t(
+    state.dirty ? 'draftTotalUnsaved' : 'draftTotal',
+  );
+  $('[data-action="fillPrevious"]').disabled =
+    !!state.snapshotID ||
+    !inputs.some((input) => !input.value.trim() && input.dataset.previousMinor);
+  // Until something changes, group subtotals are the ones the server saved.
+  if (!state.dirty) return;
+  for (const group of document.querySelectorAll('.monthly-group')) {
+    const members = balanceInputs(group);
+    if (!members.length) continue;
+    const subtotal = draftTotal(members);
+    group.querySelector('[data-group-draft]').innerHTML =
+      subtotal == null ? '—' : moneyHTML(subtotal);
+    group.querySelector('[data-group-note]').textContent =
+      subtotal == null ? ' · ' + t('incomplete') : '';
+  }
+}
+// Shared by typing and by every button that changes a balance.
+function balanceChanged(input) {
+  state.dirty = true;
+  input.classList.remove('invalid');
+  input.removeAttribute('aria-invalid');
+  updateBalanceDifference(input);
+}
+function copyPrevious(input) {
+  if (!input?.dataset.previousMinor) return;
+  input.value = minorToInput(input.dataset.previousMinor);
+  balanceChanged(input);
+  updateMonthDraft();
+}
+function fillPrevious() {
+  const empty = balanceInputs().filter(
+    (input) => !input.value.trim() && input.dataset.previousMinor,
+  );
+  for (const input of empty) {
+    input.value = minorToInput(input.dataset.previousMinor);
+    balanceChanged(input);
+  }
+  updateMonthDraft();
+  return empty.length;
+}
+// Phone keypads for decimals have no minus key.
+function toggleSign(input) {
+  if (!input) return;
+  const value = input.value.trim();
+  input.value = value.startsWith('-') ? value.slice(1).trim() : '-' + value;
+  balanceChanged(input);
+  updateMonthDraft();
+  input.focus();
+}
+// Enter and the arrow keys walk the column like a spreadsheet; "=" in an
+// empty field repeats last month.
+function balanceKey(event) {
+  const input = event.target;
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey)
+    return;
+  if (
+    event.key === '=' &&
+    input.dataset.previousMinor &&
+    !input.value.trim() &&
+    !input.readOnly
+  ) {
+    event.preventDefault();
+    copyPrevious(input);
+    return;
+  }
+  const back =
+    event.key === 'ArrowUp' || (event.key === 'Enter' && event.shiftKey);
+  if (!back && event.key !== 'ArrowDown' && event.key !== 'Enter') return;
+  event.preventDefault();
+  const fields = [
+    ...document.querySelectorAll('[data-balance],[data-rate]'),
+  ].filter((field) => field.offsetParent && !field.readOnly && !field.disabled);
+  const target = fields[fields.indexOf(input) + (back ? -1 : 1)];
+  if (target) {
+    target.focus();
+    target.select();
+  } else if (event.key === 'Enter' && !back) {
+    [...document.querySelectorAll('.save-bar .btn-primary')]
+      .find((button) => button.offsetParent)
+      ?.focus();
+  }
 }
 async function renderMonthly() {
   const isCurrentView = captureView();
@@ -72,10 +203,9 @@ async function renderMonthly() {
     const last = previousBalances.get(a.id);
     return `<div class='editor-row balance-row'>
    <label for='b-${a.id}'>${escapeHTML(a.name)}<small>${a.currency}</small></label>
-   <div class='balance-cell balance-previous'><span class='balance-field-label' title='${escapeHTML(monthLabel(previousMonth))}'>${t('previousBalance')}</span><strong>${last == null ? '—' : moneyHTML(last, a.currency)}</strong></div>
-   <div class='balance-cell balance-current'><span class='balance-field-label'>${t('currentBalance')}</span><input type='${document.documentElement.dataset.hideAmounts === 'true' ? 'password' : 'text'}' class='editor-input' id='b-${a.id}' data-balance='${a.id}' data-currency='${a.currency}' data-previous-minor='${last ?? ''}' inputmode='decimal' autocomplete='off' placeholder='${t('enterBalance')}' value='${escapeHTML(minorToInput(balances.get(a.id)))}'></div>
+   <button type='button' class='balance-cell balance-previous' data-action='copyPrevious' data-id='${a.id}' tabindex='-1' title='${escapeHTML(t('usePrevious') + ' — ' + a.name)}' ${last == null ? 'disabled' : ''}><span class='balance-field-label'>${t('previousBalance')}</span><strong>${last == null ? '—' : moneyHTML(last, a.currency)}</strong></button>
+   <div class='balance-cell balance-current'><button type='button' class='balance-sign' data-action='toggleSign' data-id='${a.id}' tabindex='-1' aria-label='${escapeHTML(t('toggleSign') + ' — ' + a.name)}'>±</button><input type='${document.documentElement.dataset.hideAmounts === 'true' ? 'password' : 'text'}' class='editor-input' id='b-${a.id}' data-balance='${a.id}' data-currency='${a.currency}' data-previous-minor='${last ?? ''}' inputmode='decimal' autocomplete='off' placeholder='${t('enterBalance')}' value='${escapeHTML(minorToInput(balances.get(a.id)))}'></div>
    <div class='balance-cell balance-difference'><span class='balance-field-label'>${t('balanceDifference')}</span><strong class='balance-change neutral' data-balance-change='${a.id}'>—</strong></div>
-   <button type='button' class='btn btn-small balance-use-previous' data-action='copyPrevious' data-id='${a.id}' aria-label='${escapeHTML(t('usePrevious') + ' — ' + a.name)}' ${last == null ? 'disabled' : ''}>${t('usePrevious')}</button>
   </div>`;
   };
   // Organization and order are shared with Accounts. No drag, edit or action menu here.
@@ -93,7 +223,7 @@ async function renderMonthly() {
    <div class='account-group-head'>
     <button type='button' class='group-toggle' data-action='toggleGroup' data-group-key='${key}' aria-expanded='${!closed}' aria-label='${t('toggleGroup')}'>${closed ? '▸' : '▾'}</button>
     <div class='group-caption'><strong>${escapeHTML(id === null ? t('ungrouped') : group.name)}</strong><small>${pluralAccounts(members.length)}</small></div>
-    <div class='group-total'><strong>${total}</strong><small>${t('groupTotalEUR')} · ${escapeHTML(monthLabel(state.month, true))}${totalNote}</small></div>
+    <div class='group-total'><strong data-group-draft>${total}</strong><small>${t('groupTotalEUR')}<span data-group-note>${totalNote}</span></small></div>
    </div>
    <div class='account-group-body'>${members.length ? members.map(balanceRow).join('') : `<p class='group-empty'>${t('noActiveAccounts')}</p>`}</div>
   </section>`;
@@ -119,18 +249,23 @@ async function renderMonthly() {
       ]
         .filter(Boolean)
         .join(' · ') || t('totalProvisional');
-  // A quick month-end checklist, without changing the partial-save behavior.
-  const recorded = Math.max(0, accounts.length - d.missing_balances.length);
-  const progressPercent = accounts.length
-    ? Math.round((recorded / accounts.length) * 100)
-    : 100;
-  const progressHelp = d.missing_balances.length
-    ? `${d.missing_balances.length} ${t('familyAccountsRemaining')}`
-    : t('familyAccountsAll');
   $('#pageContent').innerHTML =
-    `<div class='status-block family-month-status'><div class='family-month-main'><div class='family-month-status-label'><span class='overline'>${t('status')}</span>${statusPill(d)}</div><p class='inline-status'>${missing}</p>${d.complete ? `<div class='metric-value metric-secondary'>${moneyHTML(d.total_eur_minor)}</div>` : ''}</div><div class='family-month-progress'><div class='family-month-progress-count'><span>${t('familyAccountsProgress')}</span><strong>${recorded} / ${accounts.length}</strong></div><div class='family-progress-bar' role='progressbar' aria-label='${t('familyAccountsProgress')}' aria-valuemin='0' aria-valuemax='${accounts.length}' aria-valuenow='${recorded}'><span style='width:${progressPercent}%'></span></div><p class='subtle'>${progressHelp}</p></div></div><div class='editor-grid'><section class='card panel'><div class='panel-heading'><h2>${t('balance')}</h2><div class='overview-actions'><span class='subtle'>${escapeHTML(monthLabel(state.month))}</span>${groupVisibilityButtons()}</div></div><p class='caption'>${t('balancesNote')}</p>${rows}</section><section class='card panel'><div class='panel-heading'><h2>${t('rates')}</h2><span class='subtle'>EUR = 1</span></div><p class='caption'>${t('ratesNote')}</p>${currencies.length ? `<button type='button' class='btn btn-small' data-action='loadRates' ${currencies.every((c) => rates.has(c)) ? 'disabled' : ''}>${t('loadRates')}</button><p class='caption' id='rateLoadStatus' aria-live='polite'></p>` : ''}<div class='editor-list'>${exchangeRows || `<p class='muted'>EUR = 1</p>`}</div><p class='footer-note'>${t('rateFormatHelp')}</p></section></div><div class='editor-footer'><p class='subtle'>${t('exactTotal')}</p><div class='overview-actions'><button class='btn btn-danger' data-action='deleteMonth' ${d.exists ? '' : 'disabled'}>${t('deleteMonth')}</button><button class='btn btn-primary' data-action='saveMonth' ${accounts.length ? '' : 'disabled'}>${t('saveMonth')}</button></div></div>`;
+    `<div class='status-block family-month-status'><div class='family-month-status-label'><span class='overline'>${t('status')}</span>${statusPill(d)}</div>${d.complete ? `<div class='metric-value metric-secondary'>${moneyHTML(d.total_eur_minor)}</div>` : `<p class='inline-status'>${missing}</p>`}</div>
+  <div class='editor-grid'><section class='card panel'><div class='panel-heading balance-heading'><h2>${t('balance')}</h2><div class='overview-actions'><button type='button' class='btn btn-small' data-action='fillPrevious' disabled>${t('fillPrevious')}</button>${groupVisibilityButtons()}</div></div>${helpNote(t('balancesNote'), t('balancesKeyboardHelp'), t('exactTotal'))}<div class='balance-columns' aria-hidden='true'><span>${t('account')}</span><span>${escapeHTML(monthLabel(previousMonth, true))}</span><span>${escapeHTML(monthLabel(state.month, true))}</span><span>${t('balanceDifference')}</span></div>${rows}</section>
+  <section class='card panel'><div class='panel-heading'><h2>${t('rates')}</h2><span class='subtle'>EUR = 1</span></div>${currencies.length ? `<button type='button' class='btn btn-small' data-action='loadRates' ${currencies.every((c) => rates.has(c)) ? 'disabled' : ''}>${t('loadRates')}</button><p class='caption' id='rateLoadStatus' aria-live='polite'></p>` : ''}<div class='editor-list'>${exchangeRows || `<p class='muted'>${t('ratesNotNeeded')}</p>`}</div>${currencies.length ? helpNote(t('ratesNote'), t('rateFormatHelp')) : ''}</section></div>
+  <div class='save-bar'><div id='draftProgress' class='family-progress-bar' role='progressbar' aria-label='${t('familyAccountsProgress')}' aria-valuemin='0'><span></span></div><div class='save-bar-summary'><div class='family-month-progress-count'><span>${t('familyAccountsProgress')}</span><strong id='draftCount'></strong></div><div class='save-bar-total'><span id='draftTotalLabel'></span><strong id='draftTotal'></strong></div></div><div class='save-bar-actions'><button class='btn btn-primary save-only' data-action='saveMonth' ${accounts.length ? '' : 'disabled'}>${t('saveMonth')}</button>${guideNextButton()}</div></div>
+  <div class='delete-row'><button class='btn btn-small btn-danger' data-action='deleteMonth' ${d.exists ? '' : 'disabled'}>${t('deleteMonth')}</button></div>`;
   document.querySelectorAll('[data-balance]').forEach(updateBalanceDifference);
   state.dirty = false;
+  updateMonthDraft();
 }
 
-export { renderMonthly, updateBalanceDifference };
+export {
+  renderMonthly,
+  updateMonthDraft,
+  balanceChanged,
+  balanceKey,
+  copyPrevious,
+  fillPrevious,
+  toggleSign,
+};
