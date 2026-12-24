@@ -6,23 +6,17 @@ import { minorToInput, parseMoney } from './format.js';
 // tests/fixtures/money-vectors.json); everything here is reduced to it.
 const LIMIT = 9000000000000000n;
 const symbols = {
-  EUR: ['EUR', '€'],
-  USD: ['USD', 'US$', '$'],
-  RSD: ['RSD', 'дин', 'din'],
-  RUB: ['RUB', 'руб', '₽'],
-  TRY: ['TRY', 'TL', '₺'],
+  EUR: /EUR|€/gi,
+  USD: /USD|US\$|\$/gi,
+  RSD: /RSD|дин|din/gi,
+  RUB: /RUB|руб|₽/gi,
+  TRY: /TRY|TL|₺/gi,
 };
 const plainAmount = /^-?[\d ]+(?:[.,]\d{1,2})?$/;
 
 // Only the field's own currency is accepted: "$100" in a EUR account is a slip.
-function withoutCurrency(text, currency) {
-  let result = text;
-  for (const symbol of symbols[currency] || []) {
-    const pattern = symbol.replace(/[$]/g, '\\$&');
-    result = result.replace(new RegExp(pattern, 'gi'), ' ');
-  }
-  return result;
-}
+const withoutCurrency = (text, currency) =>
+  symbols[currency] ? text.replace(symbols[currency], ' ') : text;
 
 // A thousands separator is recognised only when it cannot be a decimal one:
 // next to the other separator, repeated, or an apostrophe. "1,234" stays

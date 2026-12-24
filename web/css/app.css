@@ -2515,6 +2515,7 @@ body:has(.save-bar) .toast {
   .account-group-body .income-list-row {
     grid-template-columns: minmax(0, 1fr) fit-content(60%);
     gap: 0 12px;
+    align-items: center;
     padding: 6px 0;
   }
   .income-list-row .income-list-main {
