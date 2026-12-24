@@ -33,6 +33,7 @@ The app does not run a background cloud service. The optional FX rate lookup is 
 | `web/js/app.js` | Browser event wiring and app bootstrap |
 | `web/js/state.js` and `router.js` | UI state, navigation and refresh |
 | `web/js/{accounts,monthly,dashboard,incomes,expenses,recurring-expenses,fx-rates,settings,backups}.js` | Screen rendering |
+| `web/js/chart.js`, `dashboard-charts.js` | History charts, shared tooltip and scales; income/expense comparison, capital structure and card sparklines |
 | `web/js/guide.js` | Month-end walk-through over the ordinary editing screens; stores nothing of its own |
 | `web/js/entry-editor.js` | Row editing, pending entries and saving shared by income and expense screens |
 | `web/js/{amount-input,income-math}.js` | Lenient amount entry on top of `parseMoney`, and exact preview totals |

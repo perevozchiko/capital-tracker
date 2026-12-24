@@ -1,51 +1,84 @@
-/* Capital Tracker — printed-ledger visual system.
-   Sections are separated by rules instead of boxes, headings and totals are
-   set in a serif, and colour is reserved for meaning: gains and losses. */
+/* Capital Tracker — cards on a quiet page.
+   One accent marks actions and the balance; income and expenses keep their
+   own colour everywhere; green and red are reserved for better and worse. */
 
 /* ---------- Tokens ---------- */
 :root {
   color-scheme: dark;
-  --bg: #101010;
-  --raised: #1a1a19;
-  --surface: #101010;
-  --surface2: #1c1c1b;
-  --text: #edece8;
-  --muted: #96958f;
-  --line: #edece8;
-  --border: #2c2c2a;
-  --borderStrong: #4a4a47;
-  --primary: #edece8;
-  --onPrimary: #101010;
-  --primarySoft: #252524;
-  --positive: #7fd19b;
-  --negative: #ff8a75;
-  --input: #161615;
-  --chartGrid: #262625;
-  --serif:
-    Charter, 'Bitstream Charter', 'Iowan Old Style', Cambria, 'Noto Serif',
-    'Droid Serif', Georgia, serif;
+  --bg: #0d1016;
+  --surface: #161a22;
+  --surface2: #1f2530;
+  --raised: #1d222c;
+  --text: #eef1f6;
+  --muted: #98a1b0;
+  --line: #333b49;
+  --border: #252b36;
+  --borderStrong: #3a4353;
+  --primary: #2f6fe4;
+  --primaryHover: #2a64cf;
+  --onPrimary: #ffffff;
+  --accent: #8ab6ff;
+  --primarySoft: #1a2a47;
+  --positive: #5fd39a;
+  --positiveSoft: #17342a;
+  --negative: #ff8b80;
+  --negativeSoft: #3a2024;
+  --input: #11151c;
+  --chartGrid: #262c37;
+  --hero: linear-gradient(135deg, #1d3767, #171f31 70%);
+  --heroBorder: #2b426f;
+  --shadow: none;
+  /* Series colours, checked for contrast and colour-blind separation. */
+  --series1: #338ced;
+  --series2: #e76624;
+  --series3: #00a888;
+  --series4: #d28e05;
+  --series5: #e24d8b;
+  --series6: #0aac23;
+  --series7: #9887ef;
+  --series8: #eb6263;
+  --seriesOther: #6b7587;
+  --radius: 10px;
+  --radiusCard: 16px;
+  --cardPad: 22px;
+  --gap: 16px;
   --sans:
     -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', Roboto,
     Arial, sans-serif;
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f5f5f2;
-  --raised: #fdfdfb;
-  --surface: #f5f5f2;
-  --surface2: #eaeae5;
-  --text: #121212;
-  --muted: #66655f;
-  --line: #121212;
-  --border: #d9d8d1;
-  --borderStrong: #a9a8a0;
-  --primary: #121212;
-  --onPrimary: #f5f5f2;
-  --primarySoft: #e4e4de;
-  --positive: #0f6b3f;
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface2: #edf0f5;
+  --raised: #ffffff;
+  --text: #171b23;
+  --muted: #5b6472;
+  --line: #ccd3de;
+  --border: #e3e7ee;
+  --borderStrong: #bcc4d1;
+  --primary: #1f5fd0;
+  --primaryHover: #1a53b8;
+  --accent: #1a56c4;
+  --primarySoft: #e3ecfd;
+  --positive: #0a6b41;
+  --positiveSoft: #e0f4ea;
   --negative: #b3261e;
-  --input: #fdfdfb;
-  --chartGrid: #e2e1da;
+  --negativeSoft: #fce8e6;
+  --input: #ffffff;
+  --chartGrid: #e7eaf0;
+  --hero: linear-gradient(135deg, #dce8fe, #f7faff 70%);
+  --heroBorder: #c5d7f8;
+  --shadow: 0 1px 2px rgb(23 27 35 / 0.05), 0 4px 16px rgb(23 27 35 / 0.04);
+  --series1: #257de0;
+  --series2: #ec6a26;
+  --series3: #00a383;
+  --series4: #f2a600;
+  --series5: #ee7fac;
+  --series6: #008a17;
+  --series7: #6a4ce2;
+  --series8: #ec4647;
+  --seriesOther: #8b94a3;
 }
 
 /* ---------- Base ---------- */
@@ -89,7 +122,7 @@ button:disabled {
   cursor: not-allowed;
 }
 a {
-  color: var(--text);
+  color: var(--accent);
   text-underline-offset: 3px;
 }
 h1,
@@ -99,14 +132,13 @@ p {
   margin: 0;
 }
 h1 {
-  font-family: var(--serif);
-  font-size: clamp(26px, 2.6vw, 36px);
+  font-size: clamp(24px, 2.2vw, 30px);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 h2 {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 680;
   letter-spacing: -0.01em;
 }
@@ -198,7 +230,7 @@ h3 {
   .amount-edit,
   .help-note summary
 ):focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -208,11 +240,11 @@ h3 {
   min-height: 100dvh;
 }
 .sidebar {
-  width: 216px;
+  width: 236px;
   flex: none;
-  background: var(--bg);
+  background: var(--surface);
   border-right: 1px solid var(--border);
-  padding: 34px 26px 28px;
+  padding: 26px 14px 22px;
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -221,15 +253,13 @@ h3 {
   overflow-y: auto;
 }
 .brand {
-  padding-bottom: 22px;
-  margin-bottom: 18px;
-  border-bottom: 2px solid var(--line);
+  padding: 0 12px;
+  margin-bottom: 22px;
 }
 .brand strong {
   display: block;
-  font-family: var(--serif);
-  font-size: 21px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
@@ -242,36 +272,41 @@ h3 {
 .nav-item {
   position: relative;
   width: 100%;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   text-align: left;
-  padding: 8px 0;
+  padding: 10px 12px;
+  margin-bottom: 2px;
   border: 0;
-  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--muted);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 550;
 }
 .nav-item:hover:not(.active) {
   color: var(--text);
+  background: var(--surface2);
 }
 .nav-item.active {
-  color: var(--text);
-  font-weight: 700;
+  color: var(--accent);
+  background: var(--primarySoft);
+  font-weight: 650;
 }
-/* The current page is marked like a ledger tick in the margin. */
-.nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: -26px;
-  top: 0;
-  bottom: -1px;
-  width: 4px;
-  background: var(--line);
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .sidebar-bottom {
   margin-top: auto;
-  padding-top: 18px;
+  padding: 18px 12px 0;
   font-size: 11px;
   color: var(--muted);
 }
@@ -292,7 +327,7 @@ h3 {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  min-height: 104px;
+  min-height: 92px;
   gap: 16px 24px;
   padding: 22px 0;
 }
@@ -310,9 +345,9 @@ h3 {
 /* ---------- Buttons and controls ---------- */
 .btn {
   border: 1px solid var(--borderStrong);
-  background: transparent;
+  background: var(--surface);
   color: var(--text);
-  border-radius: 2px;
+  border-radius: var(--radius);
   min-height: 40px;
   padding: 8px 14px;
   font-weight: 600;
@@ -321,7 +356,7 @@ h3 {
     border-color 0.12s;
 }
 .btn:hover:not(:disabled) {
-  border-color: var(--text);
+  border-color: var(--muted);
   background: var(--surface2);
 }
 .btn-primary {
@@ -331,8 +366,8 @@ h3 {
   font-weight: 650;
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary);
-  opacity: 0.86;
+  background: var(--primaryHover);
+  border-color: var(--primaryHover);
 }
 .btn-danger {
   color: var(--negative);
@@ -383,6 +418,15 @@ h3 {
 .month-switch:has(.month-picker) {
   gap: 0;
 }
+.month-switch:has(.month-picker) > .btn:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.month-switch:has(.month-picker) > .btn:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.month-switch .month-picker {
+  border-radius: 0;
+}
 .month-switch:has(.month-picker) .btn + .btn,
 .month-switch .month-picker {
   margin-left: -1px;
@@ -394,6 +438,9 @@ h3 {
 .month-switch .month-picker {
   min-width: 0;
   text-align: center;
+}
+#headerActions:empty {
+  display: none;
 }
 #headerActions:has([data-action='focusAdd']) {
   display: flex;
@@ -448,15 +495,20 @@ h3 {
   white-space: nowrap;
 }
 
-/* ---------- Sections: ruled, not boxed ---------- */
+/* ---------- Cards ---------- */
 .card {
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radiusCard);
+  box-shadow: var(--shadow);
   min-width: 0;
 }
 .panel {
-  padding: 18px 0 34px;
+  padding: 20px var(--cardPad) var(--cardPad);
+}
+/* Sections of a page keep one distance, whatever they are. */
+#pageContent > * + * {
+  margin-top: var(--gap);
 }
 .panel-heading {
   display: flex;
@@ -467,15 +519,20 @@ h3 {
 }
 .pill {
   display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--surface2);
   color: var(--muted);
   font-size: 12px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 .pill.good {
+  background: var(--positiveSoft);
   color: var(--positive);
 }
 .pill.bad {
+  background: var(--negativeSoft);
   color: var(--negative);
 }
 .currency-tag {
@@ -486,13 +543,12 @@ h3 {
   margin-left: 6px;
 }
 .empty {
-  padding: 48px 0;
+  padding: 48px var(--cardPad);
   text-align: center;
   color: var(--muted);
 }
 .empty h2 {
   color: var(--text);
-  font-family: var(--serif);
   font-size: 24px;
   font-weight: 700;
   margin-bottom: 8px;
@@ -512,10 +568,9 @@ h3 {
 
 /* ---------- Dashboard ---------- */
 .metric {
-  padding: 18px 0 30px;
+  padding: 20px var(--cardPad) var(--cardPad);
 }
 .metric-value {
-  font-family: var(--serif);
   font-size: clamp(30px, 3.2vw, 44px);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -529,15 +584,16 @@ h3 {
 .grid-summary {
   display: grid;
   grid-template-columns: minmax(0, 1.43fr) minmax(0, 1fr);
-  gap: 0 48px;
+  gap: var(--gap);
 }
-.family-summary .card {
-  min-width: 0;
-  border-top-width: 2px;
+.family-total {
+  background: var(--hero);
+  border-color: var(--heroBorder);
 }
 .family-total > .metric-value {
-  font-size: clamp(40px, 5.4vw, 76px);
+  font-size: clamp(38px, 4.4vw, 60px);
   letter-spacing: -0.035em;
+  font-variant-numeric: lining-nums;
   line-height: 1;
   overflow-wrap: anywhere;
   margin: 10px 0 18px;
@@ -552,9 +608,9 @@ h3 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin-top: 26px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--heroBorder);
 }
 .family-past > div {
   min-width: 0;
@@ -595,10 +651,13 @@ h3 {
   line-height: 1.6;
   margin-top: auto;
 }
+.family-change > .subtle {
+  margin-bottom: 16px;
+}
 .dashboard-flows {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 36px;
+  gap: var(--gap);
 }
 .dashboard-flow {
   display: flex;
@@ -610,35 +669,51 @@ h3 {
   color: var(--text);
   cursor: pointer;
   font: inherit;
-  padding: 16px 0 30px;
+  padding: 18px var(--cardPad) 20px;
+  transition: border-color 0.12s;
+}
+.dashboard-flow:hover {
+  border-color: var(--borderStrong);
 }
 .flow-heading {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 650;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.flow-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius);
+  color: var(--series);
+  background: color-mix(in srgb, var(--series) 16%, var(--surface));
+}
+.flow-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 14px;
 }
 .flow-heading > :last-child {
   margin-left: auto;
   color: var(--muted);
   transition: transform 0.15s;
 }
-.dashboard-flow:hover .flow-heading > :first-child {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .dashboard-flow:hover .flow-heading > :last-child {
   color: var(--text);
   transform: translateX(4px);
 }
 .flow-total {
-  font-family: var(--serif);
-  font-size: clamp(24px, 2.5vw, 34px);
+  font-size: clamp(22px, 2.1vw, 30px);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.1;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: lining-nums;
   overflow-wrap: anywhere;
 }
 .flow-change {
@@ -660,39 +735,38 @@ h3 {
 .month-review-sections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 48px;
+  gap: 8px;
   margin-top: 16px;
-  border-top: 1px solid var(--border);
 }
 .month-review-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
+  padding: 10px 14px;
   min-height: 48px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   text-align: left;
 }
-.month-review-item:hover > span:nth-child(2) {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.month-review-item:hover {
+  background: var(--surface2);
 }
 .month-review-item > .pill {
   margin-left: auto;
   flex-shrink: 0;
 }
-/* Filled square: saved. Hollow square: still to do. */
+/* Filled: saved. Hollow: still to do. */
 .review-indicator {
   flex: none;
   width: 9px;
   height: 9px;
   border: 1.5px solid var(--muted);
+  border-radius: 50%;
 }
 .review-indicator.positive {
   border-color: var(--positive);
@@ -702,104 +776,197 @@ h3 {
   align-items: baseline;
   margin-bottom: 12px;
 }
-.family-history .history-svg {
-  min-height: 200px;
+.structure-side + .structure-side {
+  margin-top: 14px;
 }
-.family-group-section {
-  border-top: 1px solid var(--line);
-  padding: 18px 0 34px;
+.structure-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 13px;
 }
-.family-group-section .panel-heading {
-  margin-bottom: 6px;
+.structure-heading strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.structure-bar {
+  display: block;
+  border-radius: 7px;
+}
+/* The outline has the card colour: a 2px space between neighbours. */
+.structure-bar rect {
+  fill: var(--series);
+  stroke: var(--surface);
+  stroke-width: 2;
 }
 .family-group-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 48px;
+  gap: 8px;
+  margin-top: 18px;
 }
-/* A ledger line: name, dotted leader, amount. */
 .family-group-card {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 2px 0;
-  padding: 13px 0 11px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
+  gap: 4px 14px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text);
   text-align: left;
-  min-width: 0;
+}
+.family-group-card:hover {
+  background: var(--surface2);
 }
 .family-group-title {
   display: flex;
-  align-items: baseline;
-  flex: 1 1 120px;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 100px;
   min-width: 0;
   font-size: 14px;
   font-weight: 600;
 }
-.family-group-title > span {
+.family-group-title > span:last-child {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.family-group-title::after {
-  content: '';
-  flex: 1;
-  min-width: 16px;
-  margin: 0 10px;
-  border-bottom: 1px dotted var(--borderStrong);
+.family-group-amount {
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
 }
-.family-group-card:hover .family-group-title > span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.family-group-amount small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
 }
 .family-group-value {
-  font-family: var(--serif);
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   font-variant-numeric: lining-nums tabular-nums;
   overflow-wrap: anywhere;
-  max-width: 100%;
 }
 .month-review-action {
   margin-top: 20px;
 }
 
 /* ---------- Charts ---------- */
+.series-1,
+.chart-capital {
+  --series: var(--series1);
+}
+.series-2,
+.series-major,
+.chart-expense {
+  --series: var(--series2);
+}
+.series-3,
+.series-income,
+.chart-income {
+  --series: var(--series3);
+}
+.series-4 {
+  --series: var(--series4);
+}
+.series-5 {
+  --series: var(--series5);
+}
+.series-6 {
+  --series: var(--series6);
+}
+.series-7,
+.series-recurring,
+.chart-recurringExpense {
+  --series: var(--series7);
+}
+.series-8 {
+  --series: var(--series8);
+}
+.series-other {
+  --series: var(--seriesOther);
+}
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--series);
+}
+.spark {
+  flex: none;
+  width: 96px;
+  height: 32px;
+  fill: color-mix(in srgb, var(--series) 38%, var(--surface));
+}
+.spark-current {
+  fill: var(--series);
+}
+.flow-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0 0 18px;
+}
+.flow-totals dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.flow-totals dd {
+  margin: 3px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.chart-table {
+  margin: 10px 0 0;
+}
 .chart-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .chart-periods {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface2);
 }
 .chart-period {
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  padding: 8px 0 6px;
-  min-height: 36px;
+  padding: 6px 12px;
+  min-height: 34px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .chart-period:hover {
   color: var(--text);
 }
 .chart-period[aria-pressed='true'] {
-  color: var(--text);
-  border-bottom-color: var(--line);
+  background: var(--primary);
+  color: var(--onPrimary);
 }
 .chart-range {
   font-variant-numeric: tabular-nums;
@@ -834,81 +1001,116 @@ h3 {
   width: 100%;
   position: relative;
 }
-.history-svg {
+.chart-plot {
+  display: block;
   width: 100%;
   height: auto;
-  min-height: 220px;
   overflow: visible;
+  touch-action: pan-y;
 }
-.history-svg text {
+.chart-plot text {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.history-svg .gridline {
+.chart-plot .gridline {
   stroke: var(--chartGrid);
   stroke-width: 1;
 }
 .chart-gradient-top {
-  stop-color: var(--text);
-  stop-opacity: 0.07;
+  stop-color: var(--series);
+  stop-opacity: 0.22;
 }
 .chart-gradient-bottom {
-  stop-color: var(--text);
+  stop-color: var(--series);
   stop-opacity: 0;
 }
 .chart-area {
   pointer-events: none;
 }
-.history-svg .curve {
-  stroke: var(--text);
-  stroke-width: 1.75;
+.chart-plot .curve {
+  stroke: var(--series);
+  stroke-width: 2.25;
   stroke-linejoin: round;
   stroke-linecap: round;
   fill: none;
 }
-.history-svg .chart-dot {
-  fill: var(--bg);
-  stroke: var(--text);
-  stroke-width: 1.75;
-  cursor: crosshair;
+.chart-crosshair {
+  stroke: var(--borderStrong);
+  stroke-width: 1;
+  opacity: 0;
 }
-.history-svg .chart-dot:hover,
-.history-svg .chart-dot:focus {
-  fill: var(--text);
+.is-active > .chart-crosshair {
+  opacity: 1;
 }
-.history-svg .chart-dot-decreased,
-.history-svg .chart-dot-decreased:hover,
-.history-svg .chart-dot-decreased:focus {
+.chart-dot {
+  fill: var(--series);
+  stroke: var(--surface);
+  stroke-width: 2;
+  opacity: 0;
+}
+.chart-dot-latest,
+.chart-dot.is-active {
+  opacity: 1;
+}
+.chart-dot-decreased.is-active {
   fill: var(--negative);
-  stroke: var(--negative);
 }
-.chart-decrease-legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.chart-bar,
+.flow-month [class^='series-'] {
+  fill: var(--series);
+}
+/* The month being read stays bright, the others step back. */
+.chart-plot.is-active :is(.chart-bar, .flow-month):not(.is-active) {
+  opacity: 0.45;
+}
+.flow-hit {
+  fill: transparent;
+}
+.flow-month.is-active .flow-hit {
+  fill: color-mix(in srgb, var(--muted) 12%, transparent);
+}
+:is(.chart-dot, .chart-bar, .flow-month):focus {
+  outline: none;
+}
+:is(.chart-bar, .flow-month):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.chart-tooltip {
+  max-width: min(300px, calc(100vw - 16px));
+  overflow-wrap: anywhere;
+  position: fixed;
+  z-index: 90;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--borderStrong);
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.28);
+  pointer-events: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip-detail {
   color: var(--muted);
   font-size: 12px;
 }
-.chart-decrease-legend span {
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--negative);
+.tooltip-rows {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 18px;
+  margin-top: 6px;
 }
-.chart-tooltip {
-  max-width: min(280px, calc(100vw - 16px));
-  overflow-wrap: anywhere;
-  position: fixed;
-  z-index: 50;
-  background: var(--text);
-  color: var(--bg);
-  padding: 8px 11px;
-  border-radius: 2px;
-  pointer-events: none;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+.tooltip-rows > strong {
+  text-align: right;
+}
+.tooltip-rows > span {
+  color: var(--muted);
+}
+.tooltip-rows .swatch {
+  margin-right: 7px;
 }
 
 /* Saved FX quotes use a separate scale for every currency. */
@@ -941,6 +1143,7 @@ h3 {
 .fx-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
 }
 .fx-card {
   min-width: 0;
@@ -958,7 +1161,6 @@ h3 {
   flex-wrap: wrap;
 }
 .fx-latest strong {
-  font-family: var(--serif);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -973,7 +1175,7 @@ h3 {
 }
 .fx-chart text {
   fill: var(--muted);
-  font-size: 15px;
+  font-size: 12px;
 }
 .fx-chart .gridline {
   stroke: var(--chartGrid);
@@ -981,18 +1183,19 @@ h3 {
 }
 .fx-series path {
   fill: none;
-  stroke: var(--text);
-  stroke-width: 1.75;
+  stroke: var(--series1);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .fx-series circle {
-  fill: var(--text);
-  stroke: var(--bg);
+  fill: var(--series1);
+  stroke: var(--surface);
   stroke-width: 1.5;
   cursor: pointer;
 }
 .fx-series circle:focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .fx-month-heading {
@@ -1022,7 +1225,6 @@ h3 {
   overflow: auto;
   overscroll-behavior-x: contain;
   max-width: 100%;
-  border-bottom: 1px solid var(--line);
 }
 table {
   width: 100%;
@@ -1041,7 +1243,7 @@ th {
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
-  background: var(--bg);
+  background: var(--surface);
   border-bottom-color: var(--line);
 }
 th:first-child,
@@ -1052,7 +1254,7 @@ td:first-child {
   z-index: 2;
   min-width: 190px;
   padding-left: 0;
-  background: var(--bg);
+  background: var(--surface);
 }
 th:first-child {
   z-index: 3;
@@ -1092,6 +1294,12 @@ th button:hover {
   gap: 12px;
   align-items: end;
 }
+/* Name, amount, currency and group on one line. */
+@media (min-width: 1081px) {
+  .form-row:has(> .field:nth-child(4)):not(.form-row-groups) {
+    grid-template-columns: minmax(0, 1fr) 130px 110px 150px auto;
+  }
+}
 .form-row > .btn {
   justify-self: start;
 }
@@ -1121,7 +1329,7 @@ th button:hover {
 .actions select.account-group-select,
 .actions select[data-move-account] {
   border: 1px solid var(--borderStrong);
-  border-radius: 2px;
+  border-radius: var(--radius);
   background-color: var(--input);
   color: var(--text);
   outline: 0;
@@ -1139,8 +1347,8 @@ th button:hover {
 .settings-row select:focus,
 .dialog-fields :is(input, select):focus-visible,
 .clear-data-dialog #clearDataPhrase:focus-visible {
-  border-color: var(--text);
-  box-shadow: 0 0 0 1px var(--text);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .field input.invalid {
   border-color: var(--negative);
@@ -1148,7 +1356,7 @@ th button:hover {
 .editor-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(250px, 0.85fr);
-  gap: 0 48px;
+  gap: var(--gap);
 }
 .editor-grid > .card {
   align-self: start;
@@ -1193,26 +1401,25 @@ th button:hover {
    The bar sits below open row menus (z-index 5 and up). */
 .save-bar {
   position: sticky;
-  bottom: 0;
+  bottom: 12px;
   z-index: 4;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px 24px;
   margin-top: 18px;
-  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-  background: var(--bg);
-  border-top: 2px solid var(--line);
+  padding: 12px 16px;
+  border: 1px solid var(--borderStrong);
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
 }
 .save-bar > .family-progress-bar {
   position: absolute;
-  top: -2px;
-  left: 0;
-  right: 0;
-  height: 2px;
-}
-.save-bar:has(> .family-progress-bar) {
-  border-top-color: transparent;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 3px;
 }
 .save-bar-summary {
   display: flex;
@@ -1232,7 +1439,6 @@ th button:hover {
 }
 .save-bar-total strong {
   color: var(--text);
-  font-family: var(--serif);
   font-size: 20px;
   font-variant-numeric: lining-nums tabular-nums;
   overflow-wrap: anywhere;
@@ -1284,7 +1490,7 @@ html:has(.save-bar) {
   font-weight: 650;
 }
 .danger-zone .btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--negative) 9%, var(--bg));
+  background: color-mix(in srgb, var(--negative) 9%, var(--surface));
 }
 
 /* ---------- Monthly balances ---------- */
@@ -1297,8 +1503,10 @@ html:has(.save-bar) {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 24px;
-  padding: 14px 0 16px;
-  border-top: 2px solid var(--line);
+  padding: 14px var(--cardPad);
+  border: 1px solid var(--heroBorder);
+  border-radius: var(--radiusCard);
+  background: var(--hero);
 }
 .family-month-status-label {
   display: flex;
@@ -1326,19 +1534,20 @@ html:has(.save-bar) {
   color: var(--muted);
 }
 .family-month-progress-count strong {
-  font-family: var(--serif);
   font-size: 20px;
   font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
 }
 .family-progress-bar {
   height: 4px;
+  border-radius: 99px;
   background: var(--border);
   overflow: hidden;
 }
 .family-progress-bar > span {
   display: block;
-  background: var(--line);
+  border-radius: inherit;
+  background: var(--series3);
   height: 100%;
 }
 /* One line per account: name, last month (click to copy), this month, change. */
@@ -1353,7 +1562,7 @@ html:has(.save-bar) {
   padding: 7px 0;
 }
 .balance-columns {
-  padding: 4px 0;
+  padding: 4px 12px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -1404,7 +1613,7 @@ html:has(.save-bar) {
   width: 34px;
   place-items: center;
   border: 1px solid var(--border);
-  border-radius: 2px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--muted);
   font-size: 17px;
@@ -1412,15 +1621,19 @@ html:has(.save-bar) {
 
 /* ---------- Account groups ---------- */
 .account-group {
-  margin: 22px 0 0;
+  margin: 16px 0 0;
+}
+.account-group-body {
+  padding: 0 12px;
 }
 .account-group-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 0 9px;
-  min-height: 56px;
-  border-bottom: 1px solid var(--line);
+  padding: 8px 12px;
+  min-height: 54px;
+  border-radius: var(--radius);
+  background: var(--surface2);
 }
 .account-group-head[draggable='true'] {
   cursor: grab;
@@ -1437,13 +1650,13 @@ html:has(.save-bar) {
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--radius);
   font-size: 24px;
   line-height: 1;
 }
 .group-toggle:hover {
   color: var(--text);
-  background: var(--surface2);
+  background: var(--border);
 }
 .group-caption {
   min-width: 110px;
@@ -1465,7 +1678,6 @@ html:has(.save-bar) {
 }
 .group-total strong {
   display: block;
-  font-family: var(--serif);
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -1519,7 +1731,6 @@ html:has(.save-bar) {
   width: 20px;
   text-align: center;
   color: var(--muted);
-  font-family: var(--serif);
   font-size: 17px;
   font-weight: 700;
 }
@@ -1574,7 +1785,7 @@ html:has(.save-bar) {
 .account-row.drag-over,
 .account-group-head.drag-over,
 .account-group.drag-over {
-  outline: 2px dashed var(--text);
+  outline: 2px dashed var(--accent);
   outline-offset: -2px;
   background: var(--surface2);
 }
@@ -1609,7 +1820,7 @@ html:has(.save-bar) {
   width: 34px;
   height: 34px;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: var(--radius);
   color: var(--muted);
   font-size: 22px;
   line-height: 1;
@@ -1627,7 +1838,7 @@ html:has(.save-bar) {
   border-color: var(--text);
 }
 .account-actions-menu summary:focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .account-group:has(.account-actions-menu[open]),
@@ -1652,9 +1863,10 @@ html:has(.save-bar) {
   max-height: min(70dvh, 410px);
   overflow-y: auto;
   z-index: 20;
-  border: 1px solid var(--line);
+  border: 1px solid var(--borderStrong);
+  border-radius: 12px;
   background: var(--raised);
-  padding: 4px;
+  padding: 5px;
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.18);
 }
 .action-menu-content button {
@@ -1666,6 +1878,7 @@ html:has(.save-bar) {
   color: var(--text);
   background: transparent;
   border: 0;
+  border-radius: 8px;
   font-size: 13px;
 }
 .action-menu-content button:not(:disabled):hover,
@@ -1746,7 +1959,6 @@ html:has(.save-bar) {
 .income-total strong {
   color: var(--text);
   overflow-wrap: anywhere;
-  font-family: var(--serif);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -1827,10 +2039,10 @@ html:has(.save-bar) {
   min-width: 0;
   min-height: 38px;
   padding: 7px 9px;
-  border: 1px solid var(--text);
-  border-radius: 2px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
   outline: 0;
-  box-shadow: 0 0 0 1px var(--text);
+  box-shadow: 0 0 0 1px var(--accent);
   background: var(--input);
   color: var(--text);
   text-align: right;
@@ -1925,16 +2137,6 @@ html:has(.save-bar) {
     justify-self: stretch;
     grid-column: 1 / -1;
   }
-  /* Rows must not show through between the bar and the navigation. */
-  .save-bar::after {
-    content: '';
-    position: absolute;
-    top: calc(100% + 1px);
-    right: -1px;
-    left: -1px;
-    height: 8px;
-    background: var(--bg);
-  }
 }
 
 /* ---------- Month-end walk-through ---------- */
@@ -1963,7 +2165,7 @@ html:has(.save-bar) {
   height: 100%;
   padding: 8px 0 0;
   border: 0;
-  border-top: 3px solid var(--border);
+  border-top: 3px solid var(--borderStrong);
   background: transparent;
   color: var(--muted);
   font-size: 12px;
@@ -1974,18 +2176,17 @@ html:has(.save-bar) {
   color: var(--text);
 }
 .month-guide li.is-past button {
-  border-top-color: var(--muted);
+  border-top-color: var(--series3);
 }
 .month-guide li button[aria-current] {
-  border-top-color: var(--line);
+  border-top-color: var(--series1);
   color: var(--text);
 }
 .month-guide li button:focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .guide-number {
-  font-family: var(--serif);
   font-size: 15px;
 }
 .guide-review {
@@ -2012,7 +2213,6 @@ html:has(.save-bar) {
   color: var(--muted);
 }
 .guide-review-total {
-  font-family: var(--serif);
   font-size: 18px;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -2028,7 +2228,8 @@ html:has(.save-bar) {
   gap: 16px;
   padding: 14px 18px;
   margin-bottom: 20px;
-  border: 2px solid var(--line);
+  border: 1px solid var(--series4);
+  border-radius: 14px;
   background: var(--raised);
 }
 .backup-banner p {
@@ -2072,9 +2273,9 @@ html:has(.save-bar) {
   width: min(460px, calc(100vw - 32px));
   max-height: min(88dvh, 720px);
   overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  padding: 28px;
+  border: 1px solid var(--borderStrong);
+  border-radius: 18px;
+  padding: 26px;
   box-shadow: 0 24px 70px rgb(0 0 0 / 0.3);
   overscroll-behavior: contain;
 }
@@ -2095,10 +2296,9 @@ html:has(.save-bar) {
   }
 }
 .app-dialog h2 {
-  font-family: var(--serif);
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: -0.015em;
   margin: 0 0 10px;
   overflow-wrap: anywhere;
@@ -2115,9 +2315,6 @@ html:has(.save-bar) {
   line-height: 1.6;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-.confirmation-dialog.is-danger {
-  border-top: 4px solid var(--negative);
 }
 .dialog-fields {
   display: grid;
@@ -2168,7 +2365,7 @@ html:has(.save-bar) {
   background: var(--text);
   color: var(--bg);
   padding: 11px 16px;
-  border-radius: 2px;
+  border-radius: var(--radius);
   box-shadow: 0 8px 30px rgb(0 0 0 / 0.2);
   max-width: 350px;
   display: none;
@@ -2212,12 +2409,8 @@ body:has(.save-bar) .toast {
 }
 @media (max-width: 1080px) {
   .sidebar {
-    width: 196px;
-    padding-left: 22px;
-    padding-right: 22px;
-  }
-  .nav-item.active::before {
-    left: -22px;
+    width: 214px;
+    padding-inline: 10px;
   }
   .app-main {
     padding-bottom: 40px;
@@ -2231,6 +2424,9 @@ body:has(.save-bar) .toast {
 }
 /* Too narrow for four columns: the field stays beside the account name. */
 @media (max-width: 900px) {
+  .dashboard-flows {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .balance-columns {
     display: none;
   }
@@ -2267,6 +2463,9 @@ body:has(.save-bar) .toast {
   .grid-summary {
     grid-template-columns: minmax(0, 1fr);
   }
+  .dashboard-flow {
+    padding-inline: 16px;
+  }
   .table-scroll th:first-child,
   .table-scroll td:first-child {
     width: 180px;
@@ -2277,6 +2476,11 @@ body:has(.save-bar) .toast {
   }
 }
 @media (max-width: 720px) {
+  :root {
+    --cardPad: 16px;
+    --gap: 12px;
+    --radiusCard: 14px;
+  }
   .shell {
     display: block;
   }
@@ -2287,9 +2491,8 @@ body:has(.save-bar) .toast {
     width: min(280px, 80vw);
     height: 100dvh;
     z-index: 99;
-    padding: max(28px, env(safe-area-inset-top)) 22px
-      max(26px, env(safe-area-inset-bottom));
-    border-right: 1px solid var(--line);
+    padding: max(24px, env(safe-area-inset-top)) 12px
+      max(22px, env(safe-area-inset-bottom));
     transform: translateX(calc(-100% - 32px));
     visibility: hidden;
     transition:
@@ -2304,7 +2507,7 @@ body:has(.save-bar) .toast {
     transition-delay: 0s;
   }
   .nav-item {
-    padding: 12px 0;
+    padding: 13px 12px;
     font-size: 15px;
   }
   body.menu-open {
@@ -2373,7 +2576,7 @@ body:has(.save-bar) .toast {
     border: 1px solid var(--borderStrong);
     background: transparent;
     color: var(--text);
-    border-radius: 2px;
+    border-radius: var(--radius);
     padding: 10px;
   }
   .mobile-menu svg {
@@ -2384,11 +2587,9 @@ body:has(.save-bar) .toast {
     stroke-width: 1.6;
     stroke-linecap: square;
   }
-  .panel {
-    padding: 16px 0 28px;
-  }
+  .panel,
   .metric {
-    padding: 16px 0 24px;
+    padding: 16px;
   }
   .metric-value {
     font-size: clamp(26px, 7.6vw, 36px);
@@ -2400,7 +2601,7 @@ body:has(.save-bar) .toast {
     grid-template-columns: minmax(0, 1fr);
   }
   .family-total > .metric-value {
-    font-size: clamp(34px, 11.5vw, 52px);
+    font-size: clamp(28px, 9.2vw, 44px);
   }
   .family-past {
     margin-top: 20px;
@@ -2415,7 +2616,7 @@ body:has(.save-bar) .toast {
     margin-top: 14px;
   }
   .dashboard-flow {
-    padding: 14px 0 22px;
+    padding: 14px 16px;
     gap: 8px;
   }
   .flow-total {
@@ -2585,10 +2786,6 @@ body:has(.save-bar) .toast {
     margin: 0;
     gap: 8px 12px;
     padding: 10px 12px;
-    border: 1px solid var(--borderStrong);
-    border-top: 2px solid var(--line);
-    background: var(--raised);
-    box-shadow: 0 6px 24px rgb(0 0 0 / 0.22);
   }
   .save-bar .income-total strong,
   .save-bar-total strong {
@@ -2621,9 +2818,19 @@ body:has(.save-bar) .toast {
   .settings-row select {
     width: 100%;
   }
-  .chart-wrap,
-  .history-svg {
-    min-height: 170px;
+  .account-group-body {
+    padding: 0 4px;
+  }
+  .account-group-head {
+    padding-inline: 8px;
+  }
+  .flow-totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .flow-totals dd {
+    font-size: 17px;
   }
   .fx-chart {
     min-height: 180px;
@@ -2720,11 +2927,17 @@ body:has(.save-bar) .toast {
 @media (max-width: 540px) {
   .chart-periods {
     width: 100%;
-    justify-content: space-between;
-    gap: 4px 8px;
   }
-  .history-svg {
-    overflow: hidden;
+  .panel-heading:not(:has(> .btn)) {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .panel-heading .btn {
+    white-space: nowrap;
+  }
+  .chart-period {
+    flex: 1 1 auto;
+    padding-inline: 4px;
   }
 }
 @media (max-width: 520px) {
@@ -2793,15 +3006,38 @@ body:has(.save-bar) .toast {
   }
 }
 @media (max-width: 370px) {
+  .chart-period {
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+  .flow-totals dd {
+    font-size: 14.5px;
+  }
+  /* A long name wraps beside its drag handle, not below it. */
+  .income-list-main strong {
+    flex: 1 1 90px;
+    min-width: 0;
+  }
+  /* The longest title still leaves room for the menu and eye buttons. */
+  .topbar h1 {
+    font-size: 18px;
+  }
+  /* A long Save label gets its own line instead of breaking the amount. */
+  .save-bar:has(> .income-total) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .save-bar > .income-total {
+    justify-content: space-between;
+  }
+  .save-bar > .income-total + .save-bar-actions .btn {
+    flex: 1;
+  }
   /* The progress count explains itself beside the bar on small phones. */
   .save-bar .family-month-progress-count span {
     display: none;
   }
   .family-past {
     gap: 8px;
-  }
-  .family-total > .metric-value {
-    font-size: 32px;
   }
   .family-change > .metric-secondary {
     font-size: 23px;

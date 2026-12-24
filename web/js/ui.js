@@ -1,10 +1,11 @@
 import { state } from './state.js';
 import { t } from './messages.js';
-import { escapeHTML, monthLabel, money } from './format.js';
+import { escapeHTML, monthLabel } from './format.js';
+import { refreshChartLabels } from './chart.js';
 import { showConfirm } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
-// Only the phone tab bar uses pictograms; the sidebar is plain text.
+// One pictogram per screen, shared by the sidebar, tab bar and dashboard.
 const icons = {
   dashboard:
     '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1Z"/>',
@@ -14,8 +15,18 @@ const icons = {
     '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8m-3.5-3.5L12 16l3.5-3.5"/>',
   expenses:
     '<circle cx="12" cy="12" r="8.5"/><path d="M12 16V8m-3.5 3.5L12 8l3.5 3.5"/>',
+  accounts:
+    '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h3"/>',
+  recurringExpenses:
+    '<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.8 3.2v3.9h-3.9M6.2 20.8v-3.9h3.9"/>',
+  fxRates:
+    '<path d="M4 8.5h15m-3.5-3.5L19 8.5 15.5 12M20 15.5H5m3.5-3.5L5 15.5 8.5 19"/>',
+  settings:
+    '<path d="M4 7h9M17.5 7H20M4 17h2.5M11 17h9"/><circle cx="15.2" cy="7" r="2.2"/><circle cx="8.8" cy="17" r="2.2"/>',
   more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
 };
+const icon = (name) =>
+  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
 // The screens used every month sit in the phone tab bar; the rest stay in the drawer.
 // A third entry is a fuller accessible name for a shortened visible label.
 const mobileTabs = [
@@ -100,7 +111,7 @@ function renderNav() {
   $('#navigation').innerHTML = routes
     .map(
       ([key, label]) =>
-        `<button class="nav-item ${state.page === key ? 'active' : ''}" data-page="${key}" ${state.page === key ? 'aria-current="page"' : ''}>${t(label)}</button>`,
+        `<button class="nav-item ${state.page === key ? 'active' : ''}" data-page="${key}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(key)}<span>${t(label)}</span></button>`,
     )
     .join('');
   const onTab = mobileTabs.some(([key]) => key === state.page);
@@ -133,27 +144,7 @@ function applyAmountVisibility() {
   button.setAttribute('aria-label', t(hidden ? 'showAmounts' : 'hideAmounts'));
   button.title = t(hidden ? 'showAmounts' : 'hideAmounts');
   document.querySelectorAll(amountInputs).forEach(maskAmountInput);
-  document.querySelectorAll('[data-chart-index]').forEach((node) => {
-    const point = (
-      node.dataset.chartSource === 'income'
-        ? state.incomeHistory
-        : node.dataset.chartSource === 'expense'
-          ? state.expenseHistory
-          : node.dataset.chartSource === 'recurringExpense'
-            ? state.recurringExpenseHistory
-            : state.history
-    )[Number(node.dataset.chartIndex)];
-    if (point)
-      node.setAttribute(
-        'aria-label',
-        monthLabel(point.month) +
-          (hidden ? '' : ': ' + money(point.total_eur_minor)) +
-          (node.dataset.chartDecreased === 'true'
-            ? ' · ' + t('chartDecrease')
-            : ''),
-      );
-  });
-  $('#chartTooltip').hidden = true;
+  refreshChartLabels();
 }
 function toggleAmountVisibility() {
   const hidden = document.documentElement.dataset.hideAmounts !== 'true';
@@ -204,6 +195,7 @@ function emptyStart() {
 
 export {
   $,
+  icon,
   notify,
   themeApply,
   toggleAmountVisibility,

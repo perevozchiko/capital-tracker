@@ -44,9 +44,11 @@ Mobile layout scenarios save screenshots in `test-results/` for visual review an
 
 `chart-periods.spec.cjs` checks inclusive 6/12/36-month periods, custom range
 validation, a single month, empty ranges, continuous lines/fills across missing or incomplete months, and exact tooltip values
-after filtering. It also verifies unchanged financial exports, hidden amounts,
+after filtering. Short histories fill the plot, and the pointer selects the nearest month. It also verifies unchanged financial exports, hidden amounts,
 unsaved income/expense editors, and 320/1280-pixel layouts in both themes. These
 scenarios run in Chromium and WebKit with isolated temporary databases.
+
+`dashboard-overview.spec.cjs` also checks that the income and expense comparison never counts unsaved sections as zero, and that assets, debts and group shares appear only for complete totals.
 
 - Saving a month uses the values already displayed in the editor; it does not fetch a newer quote.
 - Each month retains its own exchange-rate snapshot. New quotes, organizational changes, restart and export/import cannot silently revalue existing history.

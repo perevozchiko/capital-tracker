@@ -8,8 +8,13 @@ import {
   percentBP,
   nextMonth,
 } from './format.js';
-import { $, emptyStart, statusPill } from './ui.js';
+import { $, emptyStart, icon, statusPill } from './ui.js';
 import { chart } from './chart.js';
+import {
+  capitalStructure,
+  flowComparison,
+  sparkline,
+} from './dashboard-charts.js';
 
 // Family money at the end of each month: not investment performance or spending.
 // Money values must use moneyHTML so the global privacy toggle keeps working.
@@ -60,24 +65,23 @@ async function renderDashboard() {
           : []),
       ]
     : [];
-  const groupCards = groups
-    .map(
-      (
-        g,
-        i,
-      ) => `<button type="button" class="family-group-card" data-page="accounts">
-        <span class="family-group-title"><span>${escapeHTML(g.name)}</span></span>
-        <strong class="family-group-value">${g.total_eur_minor == null ? '—' : moneyHTML(g.total_eur_minor)}</strong>
-      </button>`,
-    )
-    .join('');
-
   const flows = [
-    { page: 'incomes', label: 'navIncomes', history: incomes },
-    { page: 'expenses', label: 'navExpenses', history: expenses },
+    {
+      page: 'incomes',
+      label: 'navIncomes',
+      series: 'series-income',
+      history: incomes,
+    },
+    {
+      page: 'expenses',
+      label: 'navExpenses',
+      series: 'series-major',
+      history: expenses,
+    },
     {
       page: 'recurringExpenses',
       label: 'navRecurringExpenses',
+      series: 'series-recurring',
       history: recurring,
     },
   ].map((flow) => ({
@@ -92,6 +96,14 @@ async function renderDashboard() {
   const completed = sections.filter((section) => section.saved).length;
   const allComplete = completed === sections.length;
 
+  const review = `<section class="card panel month-review" aria-label="${t('status')}">
+      <div class="panel-heading"><h2>${allComplete ? t('monthComplete') : t('monthIncomplete')}</h2><span class="pill ${allComplete ? 'good' : 'bad'}">${t('reviewProgress').replace('{count}', completed)}</span></div>
+      <p class="subtle">${t(allComplete ? 'monthReviewedHelp' : 'monthReviewHelp')}</p>
+      <div class="month-review-sections">${sections.map((section) => `<button type="button" class="month-review-item" data-page="${section.page}"><span class="review-indicator ${section.saved ? 'positive' : 'neutral'}" aria-hidden="true"></span><span>${t(section.label)}</span><span class="pill ${section.saved ? 'good' : 'bad'}">${t(section.saved ? 'reviewSaved' : 'reviewNeeded')}</span></button>`).join('')}</div>
+      <button class="btn btn-primary month-review-action" type="button" data-action="startGuide">${t(allComplete ? 'guideReopen' : 'guideStart').replace('{month}', escapeHTML(monthLabel(state.month)))} →</button>
+    </section>`;
+
+  // An unfinished month asks for attention first; a finished one steps back.
   $('#pageContent').innerHTML = `
     ${d.accounts.length === 0 ? emptyStart() : ''}
     <section class="grid-summary family-summary" aria-label="${t('familyTotalBalance')}">
@@ -114,24 +126,14 @@ async function renderDashboard() {
     <section class="dashboard-flows" aria-label="${t('selectedMonth')} · EUR">
       ${flows.map(flowCard).join('')}
     </section>
-    <section class="card panel month-review" aria-label="${t('status')}">
-      <div class="panel-heading"><h2>${allComplete ? t('monthComplete') : t('monthIncomplete')}</h2><span class="pill ${allComplete ? 'good' : 'bad'}">${t('reviewProgress').replace('{count}', completed)}</span></div>
-      <p class="subtle">${t(allComplete ? 'monthReviewedHelp' : 'monthReviewHelp')}</p>
-      <div class="month-review-sections">${sections.map((section) => `<button type="button" class="month-review-item" data-page="${section.page}"><span class="review-indicator ${section.saved ? 'positive' : 'neutral'}" aria-hidden="true"></span><span>${t(section.label)}</span><span class="pill ${section.saved ? 'good' : 'bad'}">${t(section.saved ? 'reviewSaved' : 'reviewNeeded')}</span></button>`).join('')}</div>
-      <button class="btn btn-primary month-review-action" type="button" data-action="startGuide">${t(allComplete ? 'guideReopen' : 'guideStart').replace('{month}', escapeHTML(monthLabel(state.month)))} →</button>
-    </section>
+    ${allComplete ? '' : review}
     <section class="card panel family-history">
       <div class="panel-heading"><h2>${t('familyHistory')}</h2><span class="subtle">${t('balanceTrend')}</span></div>
       ${chart(state.history)}
     </section>
-    ${
-      groupCards
-        ? `<section class="family-group-section">
-      <div class="panel-heading"><div><h2>${t('moneyByGroup')}</h2><span class="subtle">${t('groupTotalEUR')}</span></div><button class="btn btn-small" type="button" data-page="accounts">${t('navAccounts')} →</button></div>
-      <div class="family-group-grid">${groupCards}</div>
-    </section>`
-        : ''
-    }`;
+    ${flowComparison({ incomes, expenses, recurring }, state.month)}
+    ${groups.length ? capitalStructure(groups) : ''}
+    ${allComplete ? review : ''}`;
 }
 
 function flowCard(flow) {
@@ -155,8 +157,8 @@ function flowCard(flow) {
       comparison += `<span class="subtle flow-zero-note">${t(value ? 'flowFromZero' : 'flowUnchangedZero')}</span>`;
   }
   return `<button type="button" class="card metric dashboard-flow" data-page="${flow.page}">
-    <span class="flow-heading"><span>${t(flow.label)}</span><span aria-hidden="true">→</span></span>
-    <strong class="flow-total">${current ? moneyHTML(current.total_eur_minor) : '—'}</strong>
+    <span class="flow-heading"><span class="flow-icon ${flow.series}">${icon(flow.page)}</span><span>${t(flow.label)}</span><span aria-hidden="true">→</span></span>
+    <span class="flow-figure"><strong class="flow-total">${current ? moneyHTML(current.total_eur_minor) : '—'}</strong>${sparkline(flow.history, state.month, flow.series)}</span>
     <span class="flow-change ${color}">${current ? comparison : t('flowNotSaved')}</span>
     <span class="subtle flow-period">${escapeHTML(monthLabel(state.month))}${current && previous ? ` · ${t('comparedLastMonth')} ${escapeHTML(monthLabel(previous.month, true))}` : ''}</span>
   </button>`;

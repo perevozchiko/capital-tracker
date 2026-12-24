@@ -139,7 +139,17 @@ test('charts connect across missing and incomplete months; custom ranges handle 
   await period(page, 'Apply').click();
   await expect(page.locator('.chart-dot')).toHaveCount(1);
   await expect(page.locator('.curve')).toHaveCount(0);
-  await expect(page.locator('.chart-dot')).toHaveAttribute('cx', '459');
+  // A single month sits in the middle of the plot.
+  expect(
+    await page.locator('.history-svg').evaluate((svg) => {
+      const line = svg.querySelector('.gridline');
+      const middle =
+        (Number(line.getAttribute('x1')) + Number(line.getAttribute('x2'))) / 2;
+      return (
+        Number(svg.querySelector('.chart-dot').getAttribute('cx')) - middle
+      );
+    }),
+  ).toBeCloseTo(0, 1);
   await applyRange(page, '2025-03', '2025-05');
   await expect(page.locator('.chart-dot')).toHaveCount(1);
   await applyRange(page, '2025-05', '2025-05');
@@ -157,6 +167,36 @@ test('charts connect across missing and incomplete months; custom ranges handle 
   await expect(page.getByLabel('To month', { exact: true })).toHaveValue(
     '2028-12',
   );
+});
+
+test('short histories fill the plot and the pointer finds the nearest month', async ({
+  page,
+  app,
+}) => {
+  await seedCapital(page, app, [
+    ['2025-10', '100000'],
+    ['2025-11', '150000'],
+    ['2025-12', '120000'],
+  ]);
+  await open(page, app);
+  await page.getByRole('button', { name: 'Show amounts', exact: true }).click();
+  await period(page, '3 years').click();
+  // No empty years before the first record.
+  await expect(page.locator('.chart-range')).toHaveText('Oct 2025 – Dec 2025');
+  const plot = page.locator('.history-svg');
+  await plot.scrollIntoViewIfNeeded();
+  const box = await plot.boundingBox();
+  const tooltip = page.locator('#chartTooltip');
+  await page.mouse.move(box.x + box.width - 25, box.y + 20);
+  await expect(tooltip).toContainText('December 2025 · €1 200.00');
+  await expect(tooltip).toContainText('-€300.00 (-20.00%)');
+  await expect(tooltip).toContainText('since Nov 2025');
+  await page.mouse.move(box.x + box.width / 2, box.y + 20);
+  await expect(tooltip).toContainText('November 2025 · €1 500.00');
+  await expect(page.locator('.chart-dot.is-active')).toHaveCount(1);
+  await page.mouse.move(box.x + box.width / 2, box.y - 120);
+  await expect(tooltip).toBeHidden();
+  await expect(page.locator('.is-active')).toHaveCount(0);
 });
 
 test('decreases follow complete recorded values across gaps and range boundaries', async ({
@@ -184,7 +224,9 @@ test('decreases follow complete recorded values across gaps and range boundaries
   await expect(page.locator('#chartTooltip')).toContainText(
     'Lower than previous recorded month',
   );
-  await expect(page.locator('#chartTooltip .money-text')).toBeHidden();
+  await expect(page.locator('#chartTooltip .money-text:visible')).toHaveCount(
+    0,
+  );
   await page.getByRole('button', { name: 'Show amounts', exact: true }).click();
   await expect(decreased.first()).toHaveAttribute(
     'aria-label',
@@ -237,17 +279,19 @@ for (const [screen, prefix, endpoint] of [
       await page.request.get(`${app}/api/${endpoint}`)
     ).json();
     await period(page, '6 months').click();
-    await expect(page.locator('.chart-dot')).toHaveCount(2);
-    await expect(page.locator('.chart-dot-decreased')).toHaveCount(1);
-    await expect(page.locator('.chart-dot-decreased')).toHaveAttribute(
+    // Monthly flows are columns: separate amounts, not a connected level.
+    await expect(page.locator('.chart-bar')).toHaveCount(2);
+    await expect(page.locator('.chart-bar').first()).toHaveAttribute(
       'aria-label',
       'July 2025 · Lower than previous recorded month',
     );
-    await expect(page.locator('.curve')).toHaveCount(1);
-    await expect(page.locator('.chart-area')).toHaveCount(1);
+    await expect(page.locator('.curve, .chart-area')).toHaveCount(0);
     await applyRange(page, '2024-12', '2024-12');
-    await expect(page.locator('.chart-dot')).toHaveCount(1);
-    await expect(page.locator('.chart-dot-decreased')).toHaveCount(0);
+    await expect(page.locator('.chart-bar')).toHaveCount(1);
+    await expect(page.locator('.chart-bar')).toHaveAttribute(
+      'aria-label',
+      'December 2024',
+    );
     await expect(page.locator(`#${prefix}Form`)).toContainText('Unsaved note');
     await expect(page.locator('.month-picker')).toHaveValue('2026-01');
     expect(await editor.evaluate((node) => node.isConnected)).toBe(true);

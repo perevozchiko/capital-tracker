@@ -268,3 +268,98 @@ test('zero baselines and absent calendar months do not produce misleading percen
     '€0.00',
   );
 });
+
+test('income and expenses are compared by month without counting unsaved sections as zero', async ({
+  page,
+  app,
+}) => {
+  await open(page, app);
+  await seed(page, app);
+  const section = page.locator('.flow-comparison');
+  const totals = section.locator('.flow-totals dd');
+  await expect(page.locator('.flow-month')).toHaveCount(2);
+  await expect(section).toContainText('for 1 of 12 months');
+  await expect(section.locator('.money-text:visible')).toHaveCount(0);
+  await expect(page.locator('.flow-month').last()).toHaveAttribute(
+    'aria-label',
+    'November 2026: Income, Recurring expenses not saved, Major expenses not saved',
+  );
+  await page.locator('#amountVisibility').click();
+  await expect(totals).toHaveText([
+    '€5 000.00',
+    '€100.00',
+    '€500.00',
+    '+€4 400.00',
+  ]);
+  await page.locator('.flow-month').last().focus();
+  const tooltip = page.locator('#chartTooltip');
+  await expect(tooltip).toContainText('November 2026');
+  await expect(tooltip).toContainText('€3 000.00');
+  await expect(tooltip).toContainText('Not saved');
+  await section.locator('summary').click();
+  const row = section.locator('tbody tr').last();
+  await expect(row).toContainText('Nov 2026');
+  await expect(row.locator('td').nth(2)).toHaveText('—');
+  await expect(card(page, 'incomes').locator('.spark path')).toHaveCount(2);
+  await noOverflow(page);
+});
+
+test('capital structure separates assets from debts and waits for known totals', async ({
+  page,
+  app,
+}) => {
+  await open(page, app);
+  const post = async (path, data, method = 'POST') => {
+    const response = await page.request.fetch(app + '/api' + path, {
+      method,
+      data,
+      headers: { 'X-Capital-Tracker': '1' },
+    });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json().catch(() => null);
+  };
+  const balances = [];
+  for (const [name, amount] of [
+    ['Savings', '30000'],
+    ['Shares', '10000'],
+    ['Loans', '-20000'],
+  ]) {
+    const group = await post('/groups', { name });
+    const account = await post('/accounts', {
+      name: `${name} account`,
+      currency: 'EUR',
+      start_month: '2026-01',
+      group_id: group.id,
+    });
+    balances.push({ account_id: account.id, amount_minor: amount });
+  }
+  await post('/months/2026-10', { balances, rates: [] }, 'PUT');
+  await post(
+    '/months/2026-11',
+    { balances: balances.slice(0, 1), rates: [] },
+    'PUT',
+  );
+  await page.reload();
+  await setMonth(page, '2026-10');
+  await page.locator('#amountVisibility').click();
+  const section = page.locator('.family-group-section');
+  await expect(section.locator('.structure-heading')).toHaveText([
+    /Assets.*€400\.00/,
+    /Debts.*-€200\.00/,
+  ]);
+  await expect(section.locator('.family-group-card small')).toHaveText([
+    '75% of assets',
+    '25% of assets',
+    '100% of debts',
+  ]);
+  const widths = await section
+    .locator('.structure-bar')
+    .evaluateAll((bars) =>
+      bars.map((bar) => bar.getBoundingClientRect().width),
+    );
+  expect(widths[1] / widths[0]).toBeCloseTo(0.5, 1);
+  // Shares of an incomplete month would be misleading.
+  await setMonth(page, '2026-11');
+  await expect(section.locator('.family-group-card')).toHaveCount(3);
+  await expect(section.locator('.structure-bar')).toHaveCount(0);
+});
