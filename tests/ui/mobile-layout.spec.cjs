@@ -244,6 +244,9 @@ for (const currency of ['EUR', 'USD', 'RSD', 'RUB', 'TRY']) {
         '10 000 000.99',
       );
       await assertLayout(page);
+      const name = await page.locator('.balance-row label').boundingBox();
+      const field = await page.locator('[data-balance="1"]').boundingBox();
+      expect(field.x).toBeGreaterThanOrEqual(name.x + name.width - 1);
       await page.locator('[data-action="copyPrevious"]').click();
       await expect(page.locator('[data-balance="1"]')).toHaveValue(value);
       await assertLayout(page);

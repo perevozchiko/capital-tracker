@@ -2100,7 +2100,23 @@ html:has(.save-bar) {
   }
   /* Room for ten million with cents beside the sign button. */
   .monthly-group .balance-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    column-gap: 0;
+  }
+  .monthly-group .balance-row > :first-child {
+    grid-column: 1 / 5;
+    grid-row: 1;
+    padding-right: 10px;
+  }
+  .monthly-group .balance-row > .balance-current {
+    grid-column: 5 / -1;
+  }
+  /* The second line is split evenly: both amounts can be equally long. */
+  .monthly-group .balance-row > .balance-previous {
+    grid-column: 1 / 6;
+  }
+  .monthly-group .balance-row > .balance-difference {
+    grid-column: 6 / -1;
   }
   .balance-current .balance-sign {
     width: 30px;
@@ -2589,7 +2605,7 @@ body:has(.save-bar) .toast {
   }
   .panel,
   .metric {
-    padding: 16px;
+    padding: 16px var(--cardPad);
   }
   .metric-value {
     font-size: clamp(26px, 7.6vw, 36px);
@@ -3006,6 +3022,9 @@ body:has(.save-bar) .toast {
   }
 }
 @media (max-width: 370px) {
+  :root {
+    --cardPad: 12px;
+  }
   .chart-period {
     padding-inline: 2px;
     font-size: 11px;
